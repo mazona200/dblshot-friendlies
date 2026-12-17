@@ -10,7 +10,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "create-admin": "tsx scripts/create-admin.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy": "vercel -Q .vercel-cli deploy --prod",
+    "vercel-login": "vercel -Q .vercel-cli login"
   },
   "dependencies": {
     "@capacitor-mlkit/barcode-scanning": "^8.2.2",

@@ -50,3 +50,6 @@ next-env.d.ts
 /mobile/ios/App/Pods
 /mobile/dist
 /mobile/store/*.aab
+
+# per-project Vercel login (secret)
+/.vercel-cli
