@@ -1,0 +1,9 @@
+.data
+.next
+node_modules
+.env*
+/dblshot-friendlies.html
+.claude
+mobile
+/Friendlies-iOS-launch-kit.zip
+.ui-backup-*

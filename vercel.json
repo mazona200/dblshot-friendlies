@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "schedules": {
+    "alerts": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Africa/Cairo",
+      "path": "/api/tick",
+      "requestMethod": "GET"
+    }
+  }
+}

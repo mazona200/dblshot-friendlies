@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "co.dblshot.friendlies",
+      "sha256_cert_fingerprints": [
+        "18:41:B8:19:E4:8B:9A:5D:5C:0D:A8:7D:E6:9D:A5:A2:C6:6A:75:B0:D3:DB:54:5F:42:04:45:3A:78:21:FB:8F"
+      ]
+    }
+  }
+]

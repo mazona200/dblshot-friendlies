@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "fixed_qr_code" text;

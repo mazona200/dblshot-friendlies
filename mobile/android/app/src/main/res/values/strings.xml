@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Friendlies</string>
+    <string name="title_activity_main">Friendlies</string>
+    <string name="package_name">co.dblshot.friendlies</string>
+    <string name="custom_url_scheme">co.dblshot.friendlies</string>
+</resources>

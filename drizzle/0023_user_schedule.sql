@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "schedule" jsonb DEFAULT '{}'::jsonb NOT NULL;

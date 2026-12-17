@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "enforce_location" boolean DEFAULT false NOT NULL;

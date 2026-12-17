@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're offline · Dblshot Friendlies</title>
+<style>
+  :root { --bg: #E9EBDE; --surface: #F6F6EE; --fg: #1A1510; --muted: #5C584C; --navy: #1F3465; --gold: #FCB912; --line: #CBCCBD; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0D1529; --surface: #142039; --fg: #EEF0E4; --muted: #A2A9BC; --line: #2A3B62; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-left)); }
+  .card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 32px 28px; display: grid; gap: 14px; justify-items: start; }
+  img { width: 44px; height: 44px; }
+  .label { display: inline-flex; align-items: center; gap: 8px; font-size: .7rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .label::before { content: ""; width: 24px; height: 2px; background: var(--gold); }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.05; letter-spacing: -.04em; font-weight: 900; }
+  p { margin: 0; color: var(--muted); }
+  button { margin-top: 6px; border: 0; border-radius: 999px; padding: 13px 22px; background: var(--gold); color: #1A1510; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover { background: var(--navy); color: var(--gold); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img src="/brand/mark.png" alt="">
+    <span class="label">No connection</span>
+    <h1>You're offline.</h1>
+    <p>Friendlies needs the internet to punch in, send requests and show the latest approvals. Check your Wi-Fi or mobile data, then try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+  <script>window.addEventListener("online", () => location.reload());</script>
+</body>
+</html>

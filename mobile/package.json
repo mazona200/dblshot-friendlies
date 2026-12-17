@@ -1,0 +1,27 @@
+{
+  "name": "dblshot-friendlies-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Native iOS/Android shell for Dblshot Friendlies (loads https://dblshot-friendlies.vercel.app)",
+  "scripts": {
+    "sync": "cap sync",
+    "android:build": "cd android && ./gradlew assembleDebug",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/barcode-scanner": "^3.1.4",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.0",
+    "@capacitor/push-notifications": "^8.1.3",
+    "@capacitor/splash-screen": "^8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.0"
+  }
+}
