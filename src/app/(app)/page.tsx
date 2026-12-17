@@ -34,15 +34,19 @@ import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
 import { KudosForm, PollBox } from "@/components/Social";
 import { leaveForecast } from "@/lib/forecast";
+import { AWARDS, latestAwards, moodEmoji, moodToday, quoteOfDay, recentQuotes, wishesFor, type AwardKind } from "@/lib/extras";
+import { MoodPicker, QuoteForm, QuoteVote, WishForm } from "@/components/Extras";
+import { fmtMonth } from "@/lib/time";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ new?: string; tab?: string }> }) {
   const [u, s] = await Promise.all([requireUser(), getSettings()]);
   const today = cairoDate();
   // Their own week: personal days off, home days and half days.
   const myRules = rulesFor(s, u);
   const myPlan = planFor(u, today);
   const savedTab = (await cookies()).get("home-tab")?.value;
-  const homeTab = isTabId(savedTab) ? savedTab : "today";
+  const sp = await searchParams;
+  const homeTab = sp.new === "request" ? "requests" : isTabId(sp.tab) ? sp.tab : isTabId(savedTab) ? savedTab : "today";
   const year = today.slice(0, 4);
   const weekStart = addDays(today, -new Date(toT(today)).getUTCDay());
   const weekEnd = addDays(weekStart, 6);
@@ -69,6 +73,15 @@ export default async function Home() {
   const lateCover = monthSum && monthSum.lateTotal > 0 ? { late: monthSum.lateTotal, covered: Math.min(monthSum.lateTotal, monthSum.overtime) } : null;
   const hasPushDevice = (await (await getDb()).select({ id: schema.pushSubscriptions.id }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).limit(1)).length > 0;
   const parties = celebrationsFrom(team, today, 14);
+  const bdayToday = parties.filter((c) => c.kind === "birthday" && c.inDays === 0).map((c) => c.user);
+  const [mood, quotes, awards, wishes] = await Promise.all([
+    moodToday(today, u.id),
+    recentQuotes(u.id),
+    latestAwards(today),
+    wishesFor(bdayToday.map((p) => p.id), Number(year)),
+  ]);
+  const qod = quoteOfDay(quotes);
+  const seesMoods = u.isHr || u.isCeo;
   const openPolls = polls.filter((p) => p.open).slice(0, 2);
   const firstName = (id: number | null) => (id ? people.get(id)?.name.split(" ")[0] ?? "Someone" : "Someone");
 
@@ -182,6 +195,7 @@ export default async function Home() {
               : myPlan.mode === "home" ? `Today is a home day${myPlan.half ? " (half day)" : ""}. Punch in when you start.`
               : myPlan.half ? "Today is a half day for you." : null}
             workStart={fmtClock(s.workStart)}
+            autoOk={!todayLeave && myPlan.mode === "office" && isWorkingDay(today, myRules)}
             qrOnly={s.requireQr && !(todayLeave && todayLeave.type === "wfh") && myPlan.mode !== "home"}
             rangeM={s.enforceLocation && !(todayLeave && todayLeave.type === "wfh") && myPlan.mode !== "home" ? s.officeRadiusM : null}
           />
@@ -324,6 +338,59 @@ export default async function Home() {
           )}
         </div>
         ),
+        mood: (
+        <div className="card block a-mood">
+          <div className="block-head"><h2>How are you today?</h2><span className="label">{mood.count ? `Team ${moodEmoji(Math.round(mood.avg!))} · ${mood.count} answered` : "Be the first"}</span></div>
+          <MoodPicker mine={mood.mine} />
+          {seesMoods && mood.rows.length ? (
+            <details className="mood-hr"><summary className="muted">Each person (HR only)</summary>
+              <ul className="mood-people">{mood.rows.map((r) => <li key={r.userId}>{moodEmoji(r.mood)} {people.get(r.userId)?.name ?? "Someone"}</li>)}</ul>
+            </details>
+          ) : <p className="hint">Only HR sees your answer. The team sees the average.</p>}
+        </div>
+        ),
+        quote: (
+        <div className="card block a-quote">
+          <div className="block-head"><h2>Quote of the day</h2><span className="label">Most 😂 this week</span></div>
+          {qod ? (
+            <figure className="qod">
+              <blockquote dir="auto">“{qod.text}”</blockquote>
+              <figcaption>— {qod.saidById ? people.get(qod.saidById)?.name ?? "Someone" : "Someone"}</figcaption>
+              <QuoteVote id={qod.id} votes={qod.votes} mine={qod.mine} />
+            </figure>
+          ) : <p className="muted">Nothing yet. Heard something funny in the office? Add it.</p>}
+          {quotes.length > 1 ? (
+            <details className="kudos-more"><summary className="btn">Vote on more ({quotes.length - 1})</summary>
+              <ul className="quote-list">
+                {quotes.filter((q) => q.id !== qod?.id).slice(0, 10).map((q) => (
+                  <li key={q.id}><span dir="auto">“{q.text}” <small>— {q.saidById ? people.get(q.saidById)?.name.split(" ")[0] ?? "Someone" : "Someone"}</small></span><QuoteVote id={q.id} votes={q.votes} mine={q.mine} /></li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          <details className="kudos-more"><summary className="btn">Add a quote</summary>
+            <QuoteForm people={team.map((p) => ({ id: p.id, name: p.name }))} />
+          </details>
+        </div>
+        ),
+        awards: awards ? (
+        <div className="card block a-awards">
+          <div className="block-head"><h2>Awards · {fmtMonth(awards.month)}</h2><span className="label">🏆</span></div>
+          <ul className="award-list">
+            {awards.rows.map((a) => {
+              const k = AWARDS[a.kind as AwardKind];
+              const w = people.get(a.userId);
+              return k && w ? (
+                <li key={a.id} className={a.userId === u.id ? "award-me" : ""}>
+                  <span className="award-emoji" aria-hidden="true">{k.emoji}</span>
+                  <Person name={w.name} small photo={avatarUrl(w)} />
+                  <span className="award-what"><b>{k.title}</b><small>{a.detail}</small></span>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </div>
+        ) : null,
         celebrate: parties.length || !u.birthday ? (
         <div className="card block a-party">
           <div className="block-head"><h2>Celebrations</h2><span className="label">Next 2 weeks</span></div>
@@ -341,6 +408,21 @@ export default async function Home() {
               ))}
             </ul>
           ) : <p className="muted">No birthdays or work anniversaries in the next two weeks.</p>}
+          {bdayToday.map((b) => {
+            const mineW = wishes.filter((w) => w.toId === b.id);
+            const sent = mineW.some((w) => w.fromId === u.id);
+            return (
+              <div key={b.id} id={b.id === u.id ? "wishes" : undefined} className={"wish-wall" + (b.id === u.id ? " mine" : "")}>
+                <div className="wish-head">{b.id === u.id ? `🎉 Your birthday wall · ${mineW.length} ${mineW.length === 1 ? "wish" : "wishes"}` : `🎂 Wish ${b.name.split(" ")[0]} a happy birthday`}</div>
+                {mineW.length ? (
+                  <ul className="wish-list">
+                    {mineW.map((w) => <li key={w.id}><span aria-hidden="true">{w.emoji}</span><span><b>{firstName(w.fromId)}</b><small>{w.message}</small></span></li>)}
+                  </ul>
+                ) : b.id === u.id ? <p className="muted">Wishes from the team will show up here today.</p> : null}
+                {b.id !== u.id && !sent ? <WishForm to={b.id} name={b.name.split(" ")[0]} /> : b.id !== u.id ? <p className="hint">✅ You sent your wish.</p> : null}
+              </div>
+            );
+          })}
           {!u.birthday ? <p className="hint">Add your birthday on <Link prefetch={false} href="/profile">your profile</Link> so the team can celebrate with you.</p> : null}
         </div>
         ) : null,

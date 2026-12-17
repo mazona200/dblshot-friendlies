@@ -28,6 +28,8 @@ export const users = pgTable("users", {
   startDate: date("start_date", { mode: "string" }),
   /** Birthday (any year; only month and day are used). Shown to the team on the day. */
   birthday: date("birthday", { mode: "string" }),
+  /** Mobile number for the team directory (call / WhatsApp). Optional; the person adds it themselves. */
+  phone: text("phone"),
   /** Bumped each time the profile photo changes (0 = no photo). Keeps photo URLs cache-friendly. */
   avatarVersion: integer("avatar_version").notNull().default(0),
   /** Team name, e.g. "Software" or "Performance Marketing". */
@@ -395,3 +397,69 @@ export const reminders = pgTable(
   (t) => [index("reminders_date_idx").on(t.date), index("reminders_user_idx").on(t.userId)],
 );
 export type Reminder = typeof reminders.$inferSelect;
+
+/** How someone feels at the start of the day: 1 😴, 2 😐, 3 🙂, 4 🔥. HR sees each person's; the team sees only the average. */
+export const moods = pgTable(
+  "moods",
+  {
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    workDate: date("work_date", { mode: "string" }).notNull(),
+    mood: integer("mood").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("moods_user_day").on(t.userId, t.workDate), index("moods_day_idx").on(t.workDate)],
+);
+
+/** Funny things said in the office. The most-voted recent one is the quote of the day. */
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: serial("id").primaryKey(),
+    authorId: integer("author_id").references(() => users.id, { onDelete: "set null" }),
+    saidById: integer("said_by_id").references(() => users.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("quotes_created_idx").on(t.createdAt)],
+);
+export type Quote = typeof quotes.$inferSelect;
+
+export const quoteVotes = pgTable(
+  "quote_votes",
+  {
+    quoteId: integer("quote_id").notNull().references(() => quotes.id, { onDelete: "cascade" }),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("quote_votes_once").on(t.quoteId, t.userId)],
+);
+
+/** Birthday wishes: one per teammate per birthday year, shown on the birthday person's wall. */
+export const wishes = pgTable(
+  "wishes",
+  {
+    id: serial("id").primaryKey(),
+    toId: integer("to_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    fromId: integer("from_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    emoji: text("emoji").notNull().default("🎂"),
+    message: text("message").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("wishes_once").on(t.toId, t.fromId, t.year)],
+);
+export type Wish = typeof wishes.$inferSelect;
+
+/** Monthly awards, decided on the 1st for the month before (kind: early-bird, kudos, improved, night-owl). */
+export const awards = pgTable(
+  "awards",
+  {
+    id: serial("id").primaryKey(),
+    month: text("month").notNull(), // YYYY-MM
+    kind: text("kind").notNull(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    detail: text("detail").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("awards_month_kind").on(t.month, t.kind), index("awards_user_idx").on(t.userId)],
+);
+export type Award = typeof awards.$inferSelect;

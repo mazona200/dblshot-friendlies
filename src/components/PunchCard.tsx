@@ -6,8 +6,10 @@ import { locate, warmLocation } from "@/lib/geo";
 import { NativeScanButton } from "./NativeScan";
 
 import { useToastAction } from "./toast";
-import { useEffect, useState, useTransition } from "react";
-import { punchFromHome, punchIn, punchOut } from "@/app/actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { autoPunchIn, punchFromHome, punchIn, punchOut } from "@/app/actions";
+import { usePrefs } from "./Prefs";
+import { emitToast } from "./toast";
 import { useFormStatus } from "react-dom";
 
 const PLACE: Record<string, string> = { home: "from home", qr: "scanned the office QR", office: "at the office", remote: "away from the office", unknown: "no location shared", located: "location saved", wifi: "on the office Wi-Fi" };
@@ -22,7 +24,7 @@ function isHomeScreenApp() {
   return (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 }
 
-export function PunchCard({ current, sessions, workedMin, late, stale, todayNote, workStart, qrOnly = false }: {
+export function PunchCard({ current, sessions, workedMin, late, stale, todayNote, workStart, qrOnly = false, autoOk = false }: {
   current: { inAt: string; inTime: string; place: string } | null;
   sessions: string[];
   workedMin: number;
@@ -34,7 +36,10 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
   qrOnly?: boolean;
   /** When set, punching only works within this many metres of the office. */
   rangeM?: number | null;
+  /** Today is an office working day with no leave, so auto punch-in may run. */
+  autoOk?: boolean;
 }) {
+  const { prefs, update } = usePrefs();
   const [inState, inAction] = useToastAction(punchIn);
   const [outState, outAction] = useToastAction(punchOut);
   const [homeState, homeAction] = useToastAction(punchFromHome);
@@ -53,6 +58,38 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
     const id = setInterval(tick, 20000);
     return () => clearInterval(id);
   }, []);
+
+  // Auto punch-in: when the app opens (or comes back to the front) at the office on a working morning.
+  const tried = useRef(0);
+  const fresh = !current && !sessions.length;
+  useEffect(() => {
+    if (!prefs.autoPunch || !autoOk || !fresh || qrOnly) return;
+    const attempt = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - tried.current < 5 * 60_000) return;
+      const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Cairo" }).format(new Date()));
+      if (h < 6 || h >= 14) return;
+      tried.current = Date.now();
+      const r = await locate();
+      const fd = new FormData();
+      if ("here" in r) { fd.set("lat", String(r.here.lat)); fd.set("lng", String(r.here.lng)); fd.set("acc", String(r.here.acc)); }
+      const res = await autoPunchIn(null, fd);
+      if (res?.ok) { emitToast(res); window.location.reload(); }
+    };
+    void attempt();
+    document.addEventListener("visibilitychange", attempt);
+    return () => document.removeEventListener("visibilitychange", attempt);
+  }, [prefs.autoPunch, autoOk, fresh, qrOnly]);
+
+  // App icon shortcut "Punch in" opens /?do=punch.
+  const shortcut = useRef(false);
+  useEffect(() => {
+    if (shortcut.current || new URLSearchParams(window.location.search).get("do") !== "punch") return;
+    shortcut.current = true;
+    setTimeout(() => {
+      window.history.replaceState(null, "", "/");
+      if (!qrOnly) document.querySelector<HTMLButtonElement>(".punch .btn.punch-in")?.click();
+    }, 400);
+  }, [qrOnly]);
 
   const running = current && now ? Math.max(0, (now - new Date(current.inAt).getTime()) / 60000) : 0;
   const total = workedMin + running;
@@ -125,6 +162,12 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
         </form>
       )}
       {homeState?.error ? <p className="msg bad" role="alert">{homeState.error}</p> : null}
+      {!qrOnly ? (
+        <label className="wg-switch auto-punch">
+          <input type="checkbox" checked={prefs.autoPunch} onChange={() => update({ autoPunch: !prefs.autoPunch })} />
+          <span><b>Auto punch-in at the office</b><small className="muted">When you open the app at the office on a work morning, it punches you in. Punch out yourself.</small></span>
+        </label>
+      ) : null}
       {sessions.length ? (
         <div className="sessions" aria-label="Today's sessions">
           {sessions.map((s, i) => <span key={i} className="sess">{s}</span>)}

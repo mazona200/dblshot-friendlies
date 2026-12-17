@@ -10,6 +10,9 @@ import { summarizeMonth, hhmm } from "@/lib/attendance";
 import { earlyLeaveUsed } from "@/lib/social";
 import { NORMAL, scheduleOf } from "@/lib/schedule";
 import { BirthdayForm } from "@/components/Social";
+import { PhoneForm } from "@/components/Extras";
+import { AWARDS, awardsOf, type AwardKind } from "@/lib/extras";
+import { fmtMonth } from "@/lib/time";
 
 export default async function ProfilePage() {
   const u = await requireUser();
@@ -30,12 +33,24 @@ export default async function ProfilePage() {
   const workdays = [0, 1, 2, 3, 4, 5, 6].filter((d) => !s.weekend.includes(d));
   const planText = (d: number) => {
     const p = week[String(d)] ?? NORMAL;
-    return p.mode === "off" ? "Off" : `${p.mode === "home" ? "Home" : "Office"}${p.half ? ", half" : ""}`;
+    return p.mode === "off" ? "Off" : `${p.mode === "home" ? "Home" : "Office"}${p.half ? ("pm" in p && p.pm ? ", afternoon" : ", half") : ""}`;
   };
+  const myAwards = await awardsOf(u.id);
   return (
     <div className="stack-lg profile-page">
       <div className="view-head"><div className="titles"><span className="label">You</span><SplitText text="My profile" /></div></div>
       <div className="card block"><PhotoUpload name={u.name} photo={avatarUrl(u)} /></div>
+      {myAwards.length ? (
+        <div className="card block">
+          <h2>Your awards</h2>
+          <ul className="award-badges">
+            {myAwards.map((a) => {
+              const k = AWARDS[a.kind as AwardKind];
+              return k ? <li key={a.id}><span aria-hidden="true">{k.emoji}</span><span><b>{k.title}</b><small>{fmtMonth(a.month)} · {a.detail}</small></span></li> : null;
+            })}
+          </ul>
+        </div>
+      ) : null}
       {m ? (
         <div className="card block">
           <h2>This month so far</h2>
@@ -74,6 +89,7 @@ export default async function ProfilePage() {
           {u.startDate ? <div><dt>Started</dt><dd>{fmtDate(u.startDate, { weekday: undefined, year: "numeric" })}</dd></div> : null}
         </dl>
         <BirthdayForm value={u.birthday} />
+        <PhoneForm value={u.phone} />
         <p className="hint">Something wrong here? Ask an admin to fix it on the People page.</p>
         <div className="row-wrap"><Link prefetch={false} href="/change-password" className="btn">Change password</Link></div>
       </div>

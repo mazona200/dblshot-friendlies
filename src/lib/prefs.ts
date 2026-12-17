@@ -14,6 +14,9 @@ export const CARDS = {
   celebrate: "Birthdays & anniversaries",
   kudos: "Kudos",
   polls: "Polls",
+  mood: "Mood check-in",
+  quote: "Quote of the day",
+  awards: "Monthly awards",
 } as const;
 export type CardId = keyof typeof CARDS;
 const CARD_IDS = Object.keys(CARDS) as CardId[];
@@ -46,6 +49,8 @@ export type Prefs = {
   right: CardId[];
   hidden: CardId[];
   alerts: Alerts;
+  /** Punch in automatically when the app opens at the office on a working morning. */
+  autoPunch: boolean;
 };
 
 /** Which push notifications a person wants. */
@@ -69,9 +74,10 @@ export const DEFAULT_PREFS: Prefs = {
   nickname: "",
   // On phones the two columns stack left then right: punch, request, what you sent, then the rest.
   left: ["today", "punch", "request", "requests"],
-  right: ["balance", "celebrate", "week", "inToday", "off", "polls", "kudos", "breakroom", "holidays"],
+  right: ["balance", "mood", "celebrate", "quote", "week", "inToday", "off", "awards", "polls", "kudos", "breakroom", "holidays"],
   hidden: [],
   alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true },
+  autoPunch: false,
 };
 
 const pick = <T extends Record<string, unknown>>(opts: T, v: unknown, d: keyof T): keyof T =>
@@ -86,7 +92,14 @@ export function normalizePrefs(raw: unknown): Prefs {
   const left = uniq(ids(r.left) ?? DEFAULT_PREFS.left);
   const right = uniq(ids(r.right) ?? DEFAULT_PREFS.right);
   if (!seen.has("today")) { left.unshift("today"); seen.add("today"); } // the widgets card leads Home for everyone
-  for (const id of CARD_IDS) if (!seen.has(id)) right.push(id); // new cards appear at the end
+  // New cards slot in where they sit by default (after the card before them), not at the very end.
+  for (const id of CARD_IDS) {
+    if (seen.has(id)) continue;
+    const order = DEFAULT_PREFS.right;
+    const before = order.slice(0, Math.max(0, order.indexOf(id))).reverse().find((x) => right.includes(x));
+    right.splice(before ? right.indexOf(before) + 1 : right.length, 0, id);
+    seen.add(id);
+  }
   return {
     theme: pick(THEMES, r.theme, DEFAULT_PREFS.theme),
     accent: pick(ACCENTS, r.accent, DEFAULT_PREFS.accent),
@@ -100,6 +113,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     right,
     hidden: ids(r.hidden) ?? [],
     alerts: normAlerts(r.alerts),
+    autoPunch: r.autoPunch === true,
   };
 }
 

@@ -31,7 +31,9 @@ import { clientIp, onOfficeNetwork } from "@/lib/ip";
 import { newKioskKey, newKioskSecret, verifyQrToken } from "@/lib/qr";
 import { cairoTime } from "@/lib/time";
 import { LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
-import { parsePlan, rulesFor, type WeekSchedule } from "@/lib/schedule";
+import { parsePlan, planFor, rulesFor, type WeekSchedule } from "@/lib/schedule";
+import { normalizePrefs } from "@/lib/prefs";
+import { isWorkingDay as isWorkingDayISO } from "@/lib/time";
 import { addDays as addDaysISO, cairoDate, cairoStamp, countWorkingDays, DAY, fmtRange, isISO, toT } from "@/lib/time";
 import { hrIds, notify } from "@/lib/notify";
 import { APNS_PREFIX, FCM_PREFIX, sendPush } from "@/lib/push";
@@ -213,6 +215,31 @@ export async function punchIn(_: ActionState, fd: FormData): Promise<ActionState
     inLng: loc.lng,
   });
   return done(await punchInMessage(u.id, u.name));
+}
+
+/**
+ * Auto punch-in: the app opened at the office on a working morning and the person turned it on.
+ * Only counts a real office location (GPS in range or the office Wi-Fi), never a guess.
+ * Quiet on failure: the client ignores errors and the normal button stays.
+ */
+export async function autoPunchIn(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireUser();
+  if (!tracksAttendance(u) || !normalizePrefs(u.prefs).autoPunch) return fail("off");
+  const s = await getSettings();
+  const today = cairoDate();
+  const plan = planFor(u, today);
+  if (s.requireQr || plan.mode !== "office" || !isWorkingDayISO(today, rulesFor(s, u))) return fail("not today");
+  const db = await getDb();
+  const todays = await db.select({ id: schema.punches.id }).from(schema.punches).where(and(eq(schema.punches.userId, u.id), eq(schema.punches.workDate, today))).limit(1);
+  if (todays.length) return fail("already");
+  const onLeave = await db.select({ id: schema.leaveRequests.id }).from(schema.leaveRequests)
+    .where(and(eq(schema.leaveRequests.userId, u.id), eq(schema.leaveRequests.status, "approved"), lte(schema.leaveRequests.startDate, today), gte(schema.leaveRequests.endDate, today))).limit(1);
+  if (onLeave.length) return fail("on leave");
+  const loc = readLocation(fd);
+  const place = await placeFor(loc.lat, loc.lng, loc.acc, s);
+  if (place !== "office" && place !== "wifi") return fail("not at the office");
+  await db.insert(schema.punches).values({ userId: u.id, workDate: today, inAt: new Date(), inPlace: place, inLat: loc.lat, inLng: loc.lng });
+  return done(`🤖 Auto punched in.\n${await punchInMessage(u.id, u.name)}`);
 }
 
 /**

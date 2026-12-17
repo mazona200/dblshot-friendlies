@@ -23,6 +23,13 @@ export function RequestSheet(props: Props) {
   const open = (t: LeaveType) => { setType(t); setOpened((n) => n + 1); ref.current?.showModal(); };
   const close = useCallback(() => ref.current?.close(), []);
 
+  // App icon shortcut "Request time off" opens /?new=request.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new") !== "request") return;
+    const t = setTimeout(() => { window.history.replaceState(null, "", "/"); setOpened((n) => n + 1); ref.current?.showModal(); }, 300);
+    return () => clearTimeout(t);
+  }, []);
+
   // Close when tapping the dimmed backdrop.
   useEffect(() => {
     const d = ref.current;

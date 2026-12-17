@@ -9,6 +9,12 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#E9EBDE",
     theme_color: "#1F3465",
+    // Long-press the app icon (Android, Chrome, Edge): jump straight to the common actions.
+    shortcuts: [
+      { name: "Punch in", short_name: "Punch in", url: "/?do=punch", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },
+      { name: "Request time off", short_name: "Time off", url: "/?new=request", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },
+      { name: "Team directory", short_name: "Directory", url: "/directory", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },
+    ],
     icons: [
       { src: "/app-icon/192", sizes: "192x192", type: "image/png" },
       { src: "/app-icon/512", sizes: "512x512", type: "image/png" },
