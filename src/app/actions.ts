@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { parseTeams, teamsOf } from "@/lib/teams";
 import { punchOutMessage } from "@/lib/goodbye";
 import { punchInMessage } from "@/lib/greeting";
@@ -667,12 +667,22 @@ export async function decidePunchFix(_: ActionState, fd: FormData): Promise<Acti
     const outAt = f.outTime ? cairoStamp(f.workDate, f.outTime) : null;
     const target = f.punchId
       ? (await db.select().from(schema.punches).where(eq(schema.punches.id, f.punchId)).limit(1))[0]
-      : (await db.select().from(schema.punches).where(and(eq(schema.punches.userId, f.userId), eq(schema.punches.workDate, f.workDate), isNull(schema.punches.outAt))).limit(1))[0];
+      : undefined;
+    // No specific punch: "arrived" fixes the day's first punch-in and "left" the day's last punch-out.
+    const dayPunches = target ? [] : await db.select().from(schema.punches)
+      .where(and(eq(schema.punches.userId, f.userId), eq(schema.punches.workDate, f.workDate))).orderBy(asc(schema.punches.inAt));
     if (target) {
       const nextIn = inAt ?? target.inAt;
       const nextOut = outAt ?? target.outAt;
       if (nextOut && nextOut <= nextIn) return fail("That would put the leaving time before the arrival time.");
       await db.update(schema.punches).set({ inAt: nextIn, outAt: nextOut, ...(inAt ? { inPlace: "fixed by HR" } : {}), ...(outAt ? { outPlace: "fixed by HR" } : {}) }).where(eq(schema.punches.id, target.id));
+    } else if (dayPunches.length) {
+      const first = dayPunches[0];
+      const last = dayPunches[dayPunches.length - 1];
+      if (inAt && inAt >= (first.outAt ?? new Date(8.64e15))) return fail("That arrival time is after the first punch-out of the day.");
+      if (outAt && outAt <= (last === first && inAt ? inAt : last.inAt)) return fail("That would put the leaving time before the last arrival.");
+      if (inAt) await db.update(schema.punches).set({ inAt, inPlace: "fixed by HR" }).where(eq(schema.punches.id, first.id));
+      if (outAt) await db.update(schema.punches).set({ outAt, outPlace: "fixed by HR" }).where(eq(schema.punches.id, last.id));
     } else {
       if (!inAt) return fail("There's no punch that day, so an arrival time is needed.");
       await db.insert(schema.punches).values({ userId: f.userId, workDate: f.workDate, inAt, outAt, inPlace: "fixed by HR", outPlace: outAt ? "fixed by HR" : null });
