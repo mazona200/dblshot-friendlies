@@ -3,7 +3,7 @@ import { getDb, schema } from "@/db";
 import { tracksAttendance } from "./auth";
 import { getSettings, lateBy, punchesInRange, requestsInRange } from "./data";
 import { celebrationsFrom, pendingEarlyLeaves } from "./social";
-import { AWARDS, computeAwards } from "./extras";
+import { AWARDS, computeAwards, nextQuoteToSend } from "./extras";
 import { notify } from "./notify";
 import { normalizePrefs, type Alerts } from "./prefs";
 import { sendPush } from "./push";
@@ -87,6 +87,18 @@ export async function runAlerts(now = new Date()) {
         ? { title: "🎂 Happy birthday!", body: "From everyone at Dblshot. Your birthday wall fills up with wishes today.", href: "/?tab=team", tone: "good" }
         : { title: `🎉 Happy ${c.years}-year anniversary!`, body: "Thank you for everything you do at Dblshot.", href: "/", tone: "good" });
       sent.push(`${c.kind} ${c.user.id} → ${ids.length}`);
+    }
+  }
+
+  // Quote of the day: on working days at lunchtime, the week's funniest quote not sent before goes to everyone.
+  if (working && minute >= 12 * 60 && minute < 15 * 60) {
+    const q = await nextQuoteToSend();
+    const ids = wants("team");
+    if (q && ids.length && (await once(`qod-day:${today}`))) {
+      await once(`qod-pick:${today}:${q.id}`);
+      const who = q.saidById ? people.find((p) => p.u.id === q.saidById)?.u.name ?? "Someone" : "Someone";
+      await sendPush(ids, { title: "😂 Quote of the day", body: `“${q.text}” — ${who}`, href: "/?tab=today", tag: "quote" });
+      sent.push(`quote ${q.id} → ${ids.length}`);
     }
   }
 

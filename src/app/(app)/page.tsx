@@ -34,8 +34,8 @@ import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
 import { KudosForm, PollBox } from "@/components/Social";
 import { leaveForecast } from "@/lib/forecast";
-import { AWARDS, latestAwards, moodEmoji, moodToday, quoteOfDay, recentQuotes, wishesFor, type AwardKind } from "@/lib/extras";
-import { MoodPicker, QuoteForm, QuoteVote, WishForm } from "@/components/Extras";
+import { AWARDS, latestAwards, moodEmoji, moodToday, quoteOfDay, recentQuotes, sentQuoteToday, wishesFor, type AwardKind } from "@/lib/extras";
+import { MoodPicker, QuoteForm, QuoteRemove, QuoteVote, WishForm } from "@/components/Extras";
 import { fmtMonth } from "@/lib/time";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ new?: string; tab?: string }> }) {
@@ -80,7 +80,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     latestAwards(today),
     wishesFor(bdayToday.map((p) => p.id), Number(year)),
   ]);
-  const qod = quoteOfDay(quotes);
+  const qod = quoteOfDay(quotes, await sentQuoteToday(today));
+  const canRemoveQuote = (q: { authorId: number | null; saidById: number | null }) => q.authorId === u.id || q.saidById === u.id || u.isAdmin || u.isHr;
   const seesMoods = u.isHr || u.isCeo;
   const openPolls = polls.filter((p) => p.open).slice(0, 2);
   const firstName = (id: number | null) => (id ? people.get(id)?.name.split(" ")[0] ?? "Someone" : "Someone");
@@ -360,14 +361,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
             <figure className="qod">
               <blockquote dir="auto">“{qod.text}”</blockquote>
               <figcaption>— {qod.saidById ? people.get(qod.saidById)?.name ?? "Someone" : "Someone"}</figcaption>
-              <QuoteVote id={qod.id} votes={qod.votes} mine={qod.mine} />
+              <div className="qod-actions">
+                <QuoteVote id={qod.id} votes={qod.votes} mine={qod.mine} />
+                {canRemoveQuote(qod) ? <QuoteRemove id={qod.id} /> : null}
+              </div>
             </figure>
           ) : <p className="muted">Nothing yet. Heard something funny in the office? Add it.</p>}
           {quotes.length > 1 ? (
             <details className="kudos-more"><summary className="btn">Vote on more ({quotes.length - 1})</summary>
               <ul className="quote-list">
                 {quotes.filter((q) => q.id !== qod?.id).slice(0, 10).map((q) => (
-                  <li key={q.id}><span dir="auto">“{q.text}” <small>— {q.saidById ? people.get(q.saidById)?.name.split(" ")[0] ?? "Someone" : "Someone"}</small></span><QuoteVote id={q.id} votes={q.votes} mine={q.mine} /></li>
+                  <li key={q.id}><span dir="auto">“{q.text}” <small>— {q.saidById ? people.get(q.saidById)?.name.split(" ")[0] ?? "Someone" : "Someone"}</small></span><span className="qod-actions"><QuoteVote id={q.id} votes={q.votes} mine={q.mine} />{canRemoveQuote(q) ? <QuoteRemove id={q.id} /> : null}</span></li>
                 ))}
               </ul>
             </details>

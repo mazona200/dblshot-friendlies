@@ -887,6 +887,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 .qod { margin: 0; display: grid; gap: 8px; }
 .qod blockquote { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
 .qod figcaption { font-size: .88rem; opacity: .7; }
+.qod-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .qod form { justify-self: start; }
 .quote-vote.on { background: color-mix(in srgb, var(--gold) 30%, transparent); border-color: var(--gold); }
 .quote-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
