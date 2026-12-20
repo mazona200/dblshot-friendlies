@@ -134,3 +134,6 @@ export function todayStatus(d: DayRow | undefined, s: Settings, now = new Date()
 /** "10:07" from minutes after midnight. */
 /** Minutes since midnight as a 12-hour clock time, e.g. "1:05 PM". */
 export const hhmm = (min: number) => clock12(min);
+
+/** Last day of the month to make up late time with overtime. Attendance is settled after it. */
+export const COVER_BY_DAY = 20;

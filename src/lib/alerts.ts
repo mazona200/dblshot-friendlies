@@ -12,6 +12,7 @@ import { addDays, cairoDate, cairoMinutes, cairoTime, clock12, fmtDuration, fmtM
 import { planFor, rulesFor } from "./schedule";
 import { getWeather, weatherHeadsUp } from "./weather";
 import { payrollFor } from "./payroll";
+import { COVER_BY_DAY } from "./attendance";
 import { arDuration } from "./greeting";
 
 /**
@@ -157,15 +158,22 @@ export async function runAlerts(now = new Date()) {
     }
   }
 
-  // The 22nd: attendance is calculated on the 25th, so everyone gets their own late time to cover first.
-  if (today.slice(8) === "22" && minute >= 10 * 60 && minute < 14 * 60 && (await once(`cover-late:${today.slice(0, 7)}`))) {
+  // Late time can be made up until the 20th: a heads-up 3 days before, then a "last day" nudge on the 20th.
+  const dayOfMonth = Number(today.slice(8));
+  const lastDay = dayOfMonth === COVER_BY_DAY;
+  if ((dayOfMonth === COVER_BY_DAY - 3 || lastDay) && minute >= 10 * 60 && minute < (lastDay ? 17 : 14) * 60 && (await once(`cover-late:${today}`))) {
     const rows = await payrollFor(today.slice(0, 7));
     for (const r of rows) {
+      if (lastDay && r.netLate <= 0) continue; // the last-day nudge is only for people who still owe time
       await notify([r.id], r.netLate > 0
-        ? { title: `⏳ ${fmtDuration(r.netLate)} late time to cover`, body: `Attendance is calculated on the 25th. Stay a little longer before then to make up your late time (overtime already counted).`, href: "/attendance", tone: "action" }
-        : { title: "✅ No late time to cover", body: "Attendance is calculated on the 25th, and you're all clear this month. Nice.", href: "/attendance", tone: "good" });
+        ? { title: lastDay ? `⏰ Last day: ${fmtDuration(r.netLate)} late time to cover` : `⏳ ${fmtDuration(r.netLate)} late time to cover`,
+            body: lastDay
+              ? `Today is the last day to make up late time. Stay a little longer before you punch out (overtime already counted).`
+              : `You can make up late time until the ${COVER_BY_DAY}th. Stay a little longer before then (overtime already counted).`,
+            href: "/attendance", tone: "action" }
+        : { title: "✅ No late time to cover", body: `Late time is settled on the ${COVER_BY_DAY}th, and you're all clear this month. Nice.`, href: "/attendance", tone: "good" });
     }
-    sent.push(`cover-late → ${rows.length}`);
+    sent.push(`cover-late${lastDay ? "-last" : ""} → ${rows.length}`);
   }
 
   // Weekly summary, on the first working day after the weekend: who was late or missed punches last week.

@@ -7,7 +7,7 @@ import {
 } from "@/lib/data";
 import { TodayBoard, todayRows } from "@/components/TodayBoard";
 import { DayBreakdown } from "@/components/DayBreakdown";
-import { summarizeMonth } from "@/lib/attendance";
+import { COVER_BY_DAY, summarizeMonth } from "@/lib/attendance";
 import { addDays, cairoDate, cairoHour, cairoTime, countWorkingDays, fmtClock, fmtDate, fmtDays, fmtDuration, fmtHours, fmtN, fmtRange, isWorkingDay, toT, WEEKDAYS } from "@/lib/time";
 import { LEAVE_TYPES, STATUS_CLASS, STATUS_LABEL, isPending, leaveTypeOf } from "@/lib/leave";
 import { Avatar, Person } from "@/components/Brand";
@@ -65,7 +65,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     recentKudos(4),
     pollsFor(u.id, 6),
   ]);
-  // Late time this month, and how much overtime has made up for it so far (the 25th is the cut-off).
+  // Late time this month, and how much overtime has made up for it so far (the 20th is the last day to make it up).
   const monthPunches = tracksAttendance(u) ? await punchesFor(u.id, `${today.slice(0, 7)}-01`, today) : [];
   const monthSum = tracksAttendance(u)
     ? summarizeMonth(buildDays(today.slice(0, 7), monthPunches, mine, s, u), s, today, cairoDate(u.createdAt), new Map(early.rows.filter((r) => r.status === "approved").map((r) => [r.workDate, r.minutes])))
@@ -210,7 +210,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
               </div>
               <p className="hint">{lateCover.covered >= lateCover.late
                 ? "All covered by overtime. Nice 👏"
-                : `Stay ${fmtDuration(lateCover.late - lateCover.covered)} longer before the 25th to make it up. Today's extra time counts once the day is over.`}</p>
+                : Number(today.slice(8)) < COVER_BY_DAY
+                  ? `Stay ${fmtDuration(lateCover.late - lateCover.covered)} longer by the ${COVER_BY_DAY}th to make it up. Today's extra time counts once the day is over.`
+                  : Number(today.slice(8)) === COVER_BY_DAY
+                    ? `Today is the last day: stay ${fmtDuration(lateCover.late - lateCover.covered)} longer to make it up.`
+                    : `Making up late time closed on the ${COVER_BY_DAY}th for this month.`}</p>
             </div>
           ) : null}
           {s.earlyLeaveMinutes ? (
