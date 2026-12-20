@@ -87,11 +87,13 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   }
 
   const fixCell = (d: (typeof days)[number]) => {
-    if (target.id !== me.id || !d.working || d.date >= today) return null;
+    if (target.id !== me.id || !d.working || d.date > today) return null;
     const f = fixFor(d.date);
     if (f) return <span className={"pill " + (f.status === "pending" ? "s-pending" : f.status === "approved" ? "s-approved" : "s-rejected")}>{f.status === "pending" ? "Fix requested" : f.status === "approved" ? "Fixed" : "Fix declined"}</span>;
-    const missingOut = d.punches.find((p) => !p.outAt);
-    const noRecord = !d.punches.length && !(d.leave && d.leave.type !== "wfh");
+    const isToday = d.date === today;
+    // Today: still being at work is normal, so only a late arrival or no punch-in after the start time counts.
+    const missingOut = isToday ? undefined : d.punches.find((p) => !p.outAt);
+    const noRecord = !d.punches.length && !(d.leave && d.leave.type !== "wfh") && (!isToday || cairoTime24(new Date()) > s.workStart);
     if (!missingOut && !noRecord && !d.late) return null;
     return <AskFix date={d.date} punchId={missingOut?.id ?? d.punches[0]?.id} needIn={!d.punches.length} />;
   };

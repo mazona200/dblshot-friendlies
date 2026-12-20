@@ -632,7 +632,7 @@ export async function requestPunchFix(_: ActionState, fd: FormData): Promise<Act
   const reason = str(fd, "reason").slice(0, 300);
   const punchId = num(fd, "punchId");
   const hhmm = /^\d{2}:\d{2}$/;
-  if (!isISO(workDate) || workDate >= cairoDate()) return fail("You can ask to fix past days only.");
+  if (!isISO(workDate) || workDate > cairoDate()) return fail("You can ask to fix today or past days only.");
   if (toT(workDate) < toT(cairoDate()) - 45 * DAY) return fail("That's more than 45 days ago. Talk to HR directly.");
   if (!inTime && !outTime) return fail("Enter the time you arrived, left, or both.");
   if ((inTime && !hhmm.test(inTime)) || (outTime && !hhmm.test(outTime))) return fail("Use times like 09:45.");
