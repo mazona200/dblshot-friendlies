@@ -875,6 +875,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 
 /* ---------- Mood check-in ---------- */
 .mood-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mood-msg { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, currentColor 6%, transparent); font-size: .98rem; line-height: 1.5; }
 .mood-btn { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); background: var(--surface-2, transparent); color: var(--fg); cursor: pointer; transition: transform .15s cubic-bezier(.16,1,.3,1), background .15s; }
 .mood-btn:active { transform: scale(.94); }
 .mood-btn .mood-emoji { font-size: 1.7rem; line-height: 1; }

@@ -34,7 +34,7 @@ import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
 import { KudosForm, PollBox } from "@/components/Social";
 import { leaveForecast } from "@/lib/forecast";
-import { AWARDS, latestAwards, moodEmoji, moodToday, quoteOfDay, recentQuotes, sentQuoteToday, wishesFor, type AwardKind } from "@/lib/extras";
+import { AWARDS, latestAwards, moodEmoji, moodMessage, moodToday, quoteOfDay, recentQuotes, sentQuoteToday, wishesFor, type AwardKind } from "@/lib/extras";
 import { MoodPicker, QuoteForm, QuoteRemove, QuoteVote, WishForm } from "@/components/Extras";
 import { fmtMonth } from "@/lib/time";
 
@@ -347,6 +347,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         <div className="card block a-mood">
           <div className="block-head"><h2>How are you today?</h2><span className="label">{mood.count ? `Team ${moodEmoji(Math.round(mood.avg!))} · ${mood.count} answered` : "Be the first"}</span></div>
           <MoodPicker mine={mood.mine} />
+          {mood.mine ? <p className="mood-msg" dir="rtl">{moodMessage(mood.mine, u.id, today)}</p> : null}
           {seesMoods && mood.rows.length ? (
             <details className="mood-hr"><summary className="muted">Each person (HR only)</summary>
               <ul className="mood-people">{mood.rows.map((r) => <li key={r.userId}>{moodEmoji(r.mood)} {people.get(r.userId)?.name ?? "Someone"}</li>)}</ul>

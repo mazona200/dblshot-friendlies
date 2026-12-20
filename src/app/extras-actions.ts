@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { activeUsers } from "@/lib/data";
 import { notify } from "@/lib/notify";
 import { cairoDate } from "@/lib/time";
-import { WISH_EMOJI } from "@/lib/extras-shared";
+import { moodMessage, WISH_EMOJI } from "@/lib/extras-shared";
 import type { ActionState } from "./actions";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -32,7 +32,6 @@ export async function saveMyPhone(_: ActionState, fd: FormData): Promise<ActionS
 }
 
 // ---------------- mood ----------------
-const MOOD_REPLY = ["", "😴 Coffee first. Hang in there.", "😐 Noted. Hope it picks up.", "🙂 Nice. Have a good one.", "🔥 Let's go!"];
 
 export async function setMood(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireUser();
@@ -41,7 +40,7 @@ export async function setMood(_: ActionState, fd: FormData): Promise<ActionState
   const db = await getDb();
   await db.insert(schema.moods).values({ userId: u.id, workDate: cairoDate(), mood })
     .onConflictDoUpdate({ target: [schema.moods.userId, schema.moods.workDate], set: { mood, createdAt: new Date() } });
-  return done(MOOD_REPLY[mood]);
+  return done(moodMessage(mood, u.id, cairoDate()));
 }
 
 // ---------------- quotes ----------------
