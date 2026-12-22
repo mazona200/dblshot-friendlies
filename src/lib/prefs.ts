@@ -54,12 +54,13 @@ export type Prefs = {
 };
 
 /** Which push notifications a person wants. */
-export type Alerts = { prayer: boolean; punch: boolean; weather: boolean; team: boolean; weekly: boolean; news: boolean };
+export type Alerts = { prayer: boolean; punch: boolean; weather: boolean; team: boolean; weekly: boolean; news: boolean; quote: boolean };
 export const ALERTS: Record<keyof Alerts, { label: string; hint: string }> = {
   punch: { label: "Punch reminders", hint: "If you haven't punched in by start time, or forget to punch out." },
   weather: { label: "Weather alerts", hint: "A morning heads-up on rain, storms, dust or very hot days." },
   prayer: { label: "Prayer times", hint: "A reminder shortly before each prayer (Cairo)." },
   team: { label: "Birthdays & anniversaries", hint: "A morning note when it's a teammate's birthday or work anniversary." },
+  quote: { label: "Quote of the day", hint: "One short English quote each working day at lunchtime." },
   news: { label: "Daily news", hint: "Once each working day: new marketing, software and design stories." },
   weekly: { label: "Weekly team summary", hint: "Managers, HR and the CEO: who was late or missed punches last week, every Sunday." },
 };
@@ -77,7 +78,7 @@ export const DEFAULT_PREFS: Prefs = {
   left: ["today", "punch", "request", "requests"],
   right: ["balance", "mood", "celebrate", "quote", "week", "inToday", "off", "awards", "polls", "kudos", "breakroom", "holidays"],
   hidden: [],
-  alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true },
+  alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true, quote: true },
   autoPunch: false,
 };
 
@@ -121,5 +122,5 @@ export function normalizePrefs(raw: unknown): Prefs {
 function normAlerts(v: unknown): Alerts {
   const a = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const b = (k: keyof Alerts) => (typeof a[k] === "boolean" ? (a[k] as boolean) : DEFAULT_PREFS.alerts[k]);
-  return { prayer: b("prayer"), punch: b("punch"), weather: b("weather"), team: b("team"), weekly: b("weekly"), news: b("news") };
+  return { prayer: b("prayer"), punch: b("punch"), weather: b("weather"), team: b("team"), weekly: b("weekly"), news: b("news"), quote: b("quote") };
 }

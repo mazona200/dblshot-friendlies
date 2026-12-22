@@ -3,6 +3,7 @@ import { getDb, schema } from "@/db";
 import { tracksAttendance } from "./auth";
 import { getSettings, lateBy, punchesInRange, requestsInRange } from "./data";
 import { celebrationsFrom, pendingEarlyLeaves } from "./social";
+import { dailyQuote } from "./daily-quotes";
 import { AWARDS, computeAwards, nextQuoteToSend } from "./extras";
 import { dailyReads, newsToSend, TOPIC_EMOJI } from "./reads";
 import { notify } from "./notify";
@@ -91,15 +92,21 @@ export async function runAlerts(now = new Date()) {
     }
   }
 
-  // Quote of the day: on working days at lunchtime, the week's funniest quote not sent before goes to everyone.
+  // Quote of the day: on working days at lunchtime, the built-in quote goes to everyone,
+  // plus the week's funniest office quote if there's one not sent before.
   if (working && minute >= 12 * 60 && minute < 15 * 60) {
-    const q = await nextQuoteToSend();
-    const ids = wants("team");
-    if (q && ids.length && (await once(`qod-day:${today}`))) {
-      await once(`qod-pick:${today}:${q.id}`);
-      const who = q.saidById ? people.find((p) => p.u.id === q.saidById)?.u.name ?? "Someone" : "Someone";
-      await sendPush(ids, { title: "😂 Quote of the day", body: `“${q.text}” — ${who}`, href: "/?tab=today", tag: "quote" });
-      sent.push(`quote ${q.id} → ${ids.length}`);
+    const ids = wants("quote");
+    if (ids.length && (await once(`qod-day:${today}`))) {
+      const d = dailyQuote(today);
+      const q = await nextQuoteToSend();
+      let body = `“${d.text}” — ${d.by}`;
+      if (q) {
+        await once(`qod-pick:${today}:${q.id}`);
+        const who = q.saidById ? people.find((p) => p.u.id === q.saidById)?.u.name ?? "Someone" : "Someone";
+        body += `\n😂 Heard in the office: “${q.text}” — ${who}`;
+      }
+      await sendPush(ids, { title: "💬 Quote of the day", body, href: "/?tab=today", tag: "quote" });
+      sent.push(`quote${q ? ` + office ${q.id}` : ""} → ${ids.length}`);
     }
   }
 

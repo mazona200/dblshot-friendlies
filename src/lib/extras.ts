@@ -33,18 +33,7 @@ export async function recentQuotes(meId: number, days = 30): Promise<QuoteView[]
     .sort((a, b) => b.votes - a.votes || b.createdAt.getTime() - a.createdAt.getTime());
 }
 
-/** The quote of the day: the one sent to everyone today, else the most-voted one from the last 7 days. */
-export const quoteOfDay = (qs: QuoteView[], sentId: number | null = null) =>
-  (sentId ? qs.find((q) => q.id === sentId) : null) ?? qs.find((q) => Date.now() - q.createdAt.getTime() < 7 * 86_400_000) ?? null;
-
-/** The quote pushed to everyone today, if any (recorded as `qod-pick:<day>:<id>`). */
-export async function sentQuoteToday(day: string): Promise<number | null> {
-  const db = await getDb();
-  const [r] = await db.select({ key: schema.sentAlerts.key }).from(schema.sentAlerts).where(like(schema.sentAlerts.key, `qod-pick:${day}:%`)).limit(1);
-  return r ? Number(r.key.split(":")[2]) : null;
-}
-
-/** Today's quote to send: the most-voted quote from the last 7 days that hasn't been sent before. */
+/** The office quote to add to today's notification: the most-voted quote from the last 7 days that hasn't been sent before. */
 export async function nextQuoteToSend() {
   const db = await getDb();
   const qs = await recentQuotes(0, 7);
