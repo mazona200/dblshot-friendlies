@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   // PGlite (26 MB) only runs on a laptop without DATABASE_URL. Keep it out of the live server bundle so cold starts are quicker.
   outputFileTracingExcludes: { "/*": ["./node_modules/@electric-sql/pglite/**/*", "./.data/**/*", "./mobile/**/*"] },
   // The home-screen icon route reads the logo from disk.
-  outputFileTracingIncludes: { "/app-icon/[size]": ["./public/brand/mark-512.png"], "/app-icon/feature": ["./public/brand/mark-512.png", "./public/brand/word-white.png"] },
+  outputFileTracingIncludes: { "/api/letter/[id]": ["./public/brand/word-navy.png"], "/app-icon/[size]": ["./public/brand/mark-512.png"], "/app-icon/feature": ["./public/brand/mark-512.png", "./public/brand/word-white.png"] },
   // Serve the Android app file so phones recognise and install it.
   async headers() {
     return [{

@@ -4,17 +4,19 @@ import { useToastAction } from "./toast";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/app/actions";
 
-export function Submit({ children, className = "btn primary", pendingText, name, value, disabled }: {
+export function Submit({ children, className = "btn primary", pendingText, name, value, disabled, formNoValidate }: {
   children: React.ReactNode;
   className?: string;
   pendingText?: string;
   name?: string;
   value?: string;
   disabled?: boolean;
+  /** For a second button (e.g. Decline) that doesn't need the form filled in. */
+  formNoValidate?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className={className} disabled={pending || disabled} name={name} value={value}>
+    <button type="submit" className={className} disabled={pending || disabled} name={name} value={value} formNoValidate={formNoValidate}>
       {pending && pendingText ? pendingText : children}
     </button>
   );

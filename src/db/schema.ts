@@ -152,6 +152,10 @@ export const settings = pgTable("settings", {
   earlyLeaveMinutes: integer("early_leave_minutes").notNull().default(120),
   /** Public internet addresses of the office network. A punch from one counts as at the office when the phone can't give a location. */
   officeIps: text("office_ips").array().notNull().default([]),
+  /** Printed on HR letters. Name falls back to "Dblshot" until HR fills in the registered one. */
+  companyName: text("company_name"),
+  companyAddress: text("company_address"),
+  companyContact: text("company_contact"),
 });
 
 export type User = typeof users.$inferSelect;
@@ -465,3 +469,68 @@ export const awards = pgTable(
   (t) => [uniqueIndex("awards_month_kind").on(t.month, t.kind), index("awards_user_idx").on(t.userId)],
 );
 export type Award = typeof awards.$inferSelect;
+
+/** What an approved letter says, fixed at approval so a later profile change never rewrites it. */
+export type LetterContent = {
+  name: string;
+  title: string;
+  startDate: string;
+  intern: boolean;
+  company: string;
+  address: string;
+  contact: string;
+  approvedBy: string;
+  /** YYYY-MM-DD, Cairo */
+  issuedOn: string;
+};
+
+/** Employment letters: asked for by the employee, approved by HR, downloaded as a PDF. */
+export const letters = pgTable(
+  "letters",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Who the letter is for, e.g. a bank. Empty = "To whom it may concern". */
+    addressedTo: text("addressed_to"),
+    /** A note for HR only; never printed. */
+    note: text("note"),
+    status: text("status").notNull().default("pending"), // pending | approved | rejected | cancelled
+    comment: text("comment"),
+    decidedBy: integer("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    content: jsonb("content").$type<LetterContent>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("letters_user_idx").on(t.userId), index("letters_status_idx").on(t.status)],
+);
+export type Letter = typeof letters.$inferSelect;
+
+/** Extra handbook topics written by HR. The leave rules and hours come from the settings instead. */
+export const handbookTopics = pgTable("handbook_topics", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export type HandbookTopic = typeof handbookTopics.$inferSelect;
+
+/** Company equipment and who has it. */
+export const equipment = pgTable(
+  "equipment",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    serial: text("serial"),
+    note: text("note"),
+    holderId: integer("holder_id").references(() => users.id, { onDelete: "set null" }),
+    /** Kept next to holderId, so we still know who has it if their account is deleted. Null = in storage. */
+    holderName: text("holder_name"),
+    givenOn: date("given_on", { mode: "string" }),
+    /** Has to come back when the person leaves. */
+    mustReturn: boolean("must_return").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("equipment_holder_idx").on(t.holderId)],
+);
+export type Equipment = typeof equipment.$inferSelect;
