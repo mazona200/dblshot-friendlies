@@ -805,9 +805,6 @@ a.mg-day:active { transform: scale(.94); }
   .app-shell[data-theme="auto"] .k-missing { background: color-mix(in srgb, var(--bad) 42%, transparent); }
   .app-shell[data-theme="auto"] .mg-day.is-today { box-shadow: 0 0 0 2px var(--gold); }
 }
-/* Calendar: someone's regular day off / home day from their work week (dashed, lighter than a request). */
-.who-chip.regular { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 22%, transparent); border-style: dashed; opacity: .85; }
-.who-chip.regular.wfh { box-shadow: inset 0 0 0 1px color-mix(in srgb, #3B8EF0 55%, transparent); }
 
 
 /* ===== Settings (Dec 2026): paired cards, one save bar, switches, holiday rows ===== */
