@@ -19,7 +19,7 @@ export function leaveForecast(reqs: LeaveRequest[], s: Settings, today: string, 
   if (afterPending <= 0) return null;
   // Too early in the year, or nothing taken yet: there's no pace to go on.
   if (gone < 45 || taken === 0) {
-    return rest < 60 ? `${fmtN(afterPending)} days still to use before Dec 31.` : null;
+    return rest < 60 ? `${fmtN(afterPending)} days still to use this year. What you don't use moves to next year.` : null;
   }
   const expected = Math.max(0, (taken / gone) * rest - booked);
   const end = Math.round((afterPending - expected) * 2) / 2;

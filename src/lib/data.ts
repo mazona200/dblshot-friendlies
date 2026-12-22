@@ -111,9 +111,6 @@ export async function allAdjustments(): Promise<Map<number, Adjustments>> {
   return out;
 }
 
-/** Carried-over days can only be used until this day of the new year (MM-DD); what's left then expires. */
-export const CARRY_DEADLINE = "03-31";
-
 const halfDays = (n: number) => Math.round(n * 2) / 2;
 
 /** The day an intern earns annual leave: 6 months after starting (Egypt Labour Law 14/2025), or null without a start date. */
@@ -154,7 +151,7 @@ export function yearlyDays(u: User, s: Settings, year: number, asOf: string): nu
   const internFrom = u.isIntern ? internLeaveFrom(u) : null;
   if (u.isIntern && (!internFrom || asOf < internFrom)) return 0;
   if (!u.startDate) return s.annualDays;
-  // An intern's first months are credited in the year they open, so they can't expire before they could be used.
+  // An intern's first months are credited in the year they open.
   const opens = Number((internFrom ?? u.startDate).slice(0, 4));
   if (year < opens) return 0;
   return earnedBy(u.startDate, s, year, asOf) - (year === opens ? 0 : earnedBy(u.startDate, s, year - 1, asOf));
@@ -190,13 +187,7 @@ export type Balance = {
   yearly: number;
   /** days brought in from last year: unused (positive) or overdrawn (negative) */
   carried: number;
-  /** carried days that lapsed because they weren't used by the deadline */
-  expired: number;
-  /** last day the carried days can be used, when there are any */
-  carryDeadline: string | null;
-  /** carried days still usable before the deadline */
-  carriedLeft: number;
-  /** this year's total so far: yearly + carried − expired */
+  /** this year's total so far: yearly + carried */
   allowance: number;
   /** approved annual + casual days this year */
   used: number;
@@ -204,31 +195,24 @@ export type Balance = {
 };
 
 /**
- * Annual balance for a year. Each year's unused days roll into the next but must be used by 31 March
- * (days taken in January–March use the carried days first); overdrawn days carry as a deduction and never lapse.
+ * Annual balance for a year. Unused days roll into the next year and never expire: Egypt Labour Law 14/2025, art. 125,
+ * has the employer settle or pay them at least every 3 years (a negative leave_adjustments row takes paid days off). Overdrawn days carry as a deduction.
  */
 export function balanceFor(u: User, reqs: LeaveRequest[], rules: Settings, adj: Adjustments | undefined, year: number, asOf: string = cairoDate()): Balance {
   let carriedIn = 0;
-  let last: Balance = { year, yearly: 0, carried: 0, expired: 0, carryDeadline: null, carriedLeft: 0, allowance: 0, used: 0, left: 0 };
+  let last: Balance = { year, yearly: 0, carried: 0, allowance: 0, used: 0, left: 0 };
   for (let y = Math.min(CARRY_FROM_YEAR, year); y <= year; y++) {
     const a = adj?.get(y);
     const used = usedBetween(reqs, rulesFor(rules, u), `${y}-01-01`, `${y}-12-31`);
-    let yearly: number, carried = carriedIn, expired = 0, carryDeadline: string | null = null, carriedLeft = 0;
+    let yearly: number, carried = carriedIn;
     if (a?.kind === "opening") {
       yearly = a.days; // an opening balance already includes anything brought in
       carried = 0;
     } else {
       yearly = yearlyDays(u, rules, y, asOf) + (a?.days ?? 0);
-      if (carried > 0) {
-        carryDeadline = `${y}-${CARRY_DEADLINE}`;
-        const usedEarly = usedBetween(reqs, rulesFor(rules, u), `${y}-01-01`, carryDeadline);
-        const unusedCarry = Math.max(0, carried - usedEarly);
-        if (asOf > carryDeadline) expired = unusedCarry;
-        else carriedLeft = unusedCarry;
-      }
     }
-    const allowance = yearly + carried - expired;
-    last = { year: y, yearly, carried, expired, carryDeadline, carriedLeft, allowance, used, left: allowance - used };
+    const allowance = yearly + carried;
+    last = { year: y, yearly, carried, allowance, used, left: allowance - used };
     carriedIn = last.left;
   }
   return last;

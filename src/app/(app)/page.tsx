@@ -264,10 +264,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           </p>
           {forecast ? <p className="carry-note">📈 {forecast}</p> : null}
           {later && !intern ? <p className="carry-note">🗓️ {fmtN(later.days)} more days open on {fmtDate(later.date, { weekday: undefined })}.</p> : null}
-          {bal.carriedLeft > 0 ? (
-            <p className="carry-note">⏳ {fmtN(bal.carriedLeft)} of these are carried over from last year. Use them by {fmtDate(bal.carryDeadline!, { weekday: undefined })} or they expire.</p>
-          ) : bal.expired > 0 ? (
-            <p className="carry-note">{fmtN(bal.expired)} carried-over days expired on {fmtDate(bal.carryDeadline!, { weekday: undefined })}.</p>
+          {bal.carried > 0 ? (
+            <p className="carry-note">↪️ Includes {fmtDays(bal.carried)} carried over from last year. Unused days don&apos;t expire.</p>
           ) : bal.carried < 0 ? (
             <p className="carry-note">Includes {fmtN(-bal.carried)} days overdrawn last year.</p>
           ) : null}

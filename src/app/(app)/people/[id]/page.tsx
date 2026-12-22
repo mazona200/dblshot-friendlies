@@ -2,7 +2,7 @@ import { teamsOf } from "@/lib/teams";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser, roleLabel } from "@/lib/auth";
-import { adjustmentsFor, allUsers, balanceFor, fullDaysFrom, getSettings, internLeaveFrom, opensLater, requestsFor, usageFor, yearlyDays } from "@/lib/data";
+import { adjustmentsFor, allUsers, balanceFor, fullDaysFrom, getSettings, internLeaveFrom, opensLater, requestsFor, SENIOR_DAYS, usageFor, yearlyDays } from "@/lib/data";
 import { resetPassword, updatePerson } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/forms";
 import { Avatar } from "@/components/Brand";
@@ -33,6 +33,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const full = fullDaysFrom(p);
   const later = opensLater(p, s, adj, today);
   const internFrom = p.isIntern ? internLeaveFrom(p) : null;
+  const over50 = !!p.birthday && `${Number(p.birthday.slice(0, 4)) + 50}${p.birthday.slice(4)}` < today;
   const leaveHint = [
     p.isIntern && typeof p.annualDays !== "number" && (!internFrom || internFrom > today)
       ? internFrom
@@ -45,8 +46,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           ? `${fmtN(yearlyDays(p, s, Number(year), today))} days for ${year} at the first-year rate (${fmtN(s.firstYearDays)} a year). The ${fmtN(s.annualDays)}-day rate starts on ${fmtDate(full, { weekday: undefined, year: "numeric" })}.`
           : `${fmtN(yearlyDays(p, s, Number(year), today))} days earned for ${year} (more than a year at Dblshot).`
         : `No start date yet, so the company default of ${fmtN(s.annualDays)} days applies. Add their start date to apply the ${fmtN(s.firstYearDays)}-day first year.`,
-    bal.carried > 0 && bal.carriedLeft > 0 ? `${fmtN(bal.carriedLeft)} carried-over days left, usable until ${fmtDate(bal.carryDeadline!, { weekday: undefined })}.` : "",
-    bal.expired > 0 ? `${fmtN(bal.expired)} carried-over days expired on ${fmtDate(bal.carryDeadline!, { weekday: undefined })}.` : "",
+    bal.carried > 0 ? `${fmtN(bal.carried)} unused days carried over from last year (they don't expire).` : "",
+    over50 && !(typeof p.annualDays === "number" && p.annualDays >= SENIOR_DAYS) ? `⚠️ Over 50 by their birthday: the law gives ${SENIOR_DAYS} days a year. Enter ${SENIOR_DAYS} in “Yearly annual days”.` : "",
     bal.carried < 0 ? `${fmtN(-bal.carried)} overdrawn days carried in as a deduction.` : "",
     later ? `${fmtN(later.days)} more days open on ${fmtDate(later.date, { weekday: undefined })}.` : "",
     `This year's total: ${fmtN(bal.allowance)} days.`,
@@ -112,6 +113,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <label className="field"><span>Yearly annual days <span className="opt">(only to override)</span></span><input type="number" name="annualDays" min={0} max={60} step={0.5} defaultValue={p.annualDays ?? ""} placeholder="Automatic" /></label>
             </div>
             <p className="hint">{leaveHint}</p>
+            <p className="hint">By law (14/2025, art. 124), enter 30 for someone over 50 or with 10 years of work across all employers, and 45 for someone with a disability or dwarfism.</p>
           </section>
           <section>
             <h2>Work week</h2>

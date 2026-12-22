@@ -30,7 +30,7 @@ export default async function SettingsPage() {
             <label className="field"><span>Annual days after one year</span><input type="number" name="annualDays" min={0} max={60} step={0.5} defaultValue={s.annualDays} required /></label>
           </div>
           <label className="field"><span>Casual days cap</span><input type="number" name="casualCap" min={0} max={30} step={0.5} defaultValue={s.casualCap} required /></label>
-          <p className="hint">Annual days are counted month by month from each start date (set it on the People page): the first-year days for the first 12 months, then the full days, and 30 a year after 10 years. Example with 15 and 21: someone who starts on 1 July gets 7.5 days for July–December, 7.5 for January–June, then 10.5 for July–December. Unused days carry into the next year but must be used by 31 March, or they expire. Casual days come out of the annual balance, up to the cap.</p>
+          <p className="hint">Annual days are counted month by month from each start date (set it on the People page): the first-year days for the first 12 months, then the full days, and 30 a year after 10 years. Example with 15 and 21: someone who starts on 1 July gets 7.5 days for July–December, 7.5 for January–June, then 10.5 for July–December. Unused days carry into the next year and never expire. By law (14/2025, art. 125) the company must settle or pay them at least every 3 years. Casual days come out of the annual balance, up to the cap.</p>
         </section>
         <section className="card block">
           <h2>Working hours</h2>
