@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SplitText } from "@/components/motion";
 import { redirect } from "next/navigation";
-import { requireUser, seesEveryone } from "@/lib/auth";
+import { requireUser, seesEveryone, tracksAttendance } from "@/lib/auth";
 import { PAYROLL_COLUMNS, payrollFor, type PayrollRow } from "@/lib/payroll";
 import { getSettings } from "@/lib/data";
 import { cairoDate, fmtDuration, fmtMonth, fmtN, fmtPeriod, isMonth, periodOf, shiftMonth } from "@/lib/time";
@@ -27,22 +27,24 @@ const pct = (worked: number, expected: number) => (expected ? Math.min(100, Math
 
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ month?: string; sort?: string }> }) {
   const u = await requireUser();
-  if (!seesEveryone(u)) redirect("/");
+  const own = !seesEveryone(u); // employees only ever load their own row
+  if (own && !tracksAttendance(u)) redirect("/");
   const sp = await searchParams;
   const month = isMonth(sp.month) ? sp.month : periodOf(cairoDate());
   const sort: SortKey = sp.sort && sp.sort in SORTS ? (sp.sort as SortKey) : "name";
-  const [all, s] = await Promise.all([payrollFor(month), getSettings()]);
+  const [all, s] = await Promise.all([payrollFor(month, own ? u.id : undefined), getSettings()]);
   const rows = [...all].sort((a, b) => SORTS[sort].by(a, b) || a.name.localeCompare(b.name));
   const waiting = rows.reduce((a, r) => a + r.waiting, 0);
   const totals = Object.fromEntries(PAYROLL_COLUMNS.map((c) => [c.key, rows.reduce((a, r) => a + (r[c.key] as number), 0)])) as Record<keyof PayrollRow, number>;
   const href = (m: string, so: SortKey = sort) => `/payroll?month=${m}${so === "name" ? "" : `&sort=${so}`}`;
+  const dayHref = (id: number) => `/attendance?month=${month}${own ? "" : `&user=${id}`}`;
   const viewOnly = u.isHr && !u.isAdmin && !u.isCeo && !u.isOwner;
   const groupSpan = (g: string) => PAYROLL_COLUMNS.filter((c) => c.group === g).length;
 
   return (
     <div className="stack-lg">
       <div className="view-head">
-        <div className="titles"><span className="label">{viewOnly ? "HR · view only" : "ليك وعليك · Private"}</span><SplitText text="Leek wa el 3aleek" /></div>
+        <div className="titles"><span className="label">{own ? "ليك وعليك · Only you, HR and management" : viewOnly ? "HR · view only" : "ليك وعليك · Private"}</span><SplitText text="Leek wa el 3aleek" /></div>
         <div className="month-step">
           <Link prefetch={false} className="btn" href={href(shiftMonth(month, -1))} aria-label="Previous period">‹</Link>
           <strong>{fmtPeriod(month)}</strong>
@@ -52,28 +54,28 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       </div>
 
       {waiting ? (
-        <div className="warn-line">{waiting} {waiting === 1 ? "request touching this period is" : "requests touching this period are"} still waiting for approval. Decide them before running payroll.</div>
+        <div className="warn-line">{waiting} {waiting === 1 ? "request touching this period is" : "requests touching this period are"} still waiting for approval{own ? "." : ". Decide them before running payroll."}</div>
       ) : null}
 
       <section className="leek-sum">
         <div className="navy leek-hours">
-          <span className="label">{fmtPeriod(month)} · {rows.length} {rows.length === 1 ? "person" : "people"}</span>
+          <span className="label">{fmtPeriod(month)}{own ? "" : ` · ${rows.length} ${rows.length === 1 ? "person" : "people"}`}</span>
           <div className="leek-big">
             <b>{fmtDuration(totals.worked)}</b>
             <span>worked of {fmtDuration(totals.expected)} expected so far</span>
           </div>
           <div className="leek-meter on-navy" aria-hidden="true"><i style={{ width: `${pct(totals.worked, totals.expected)}%` }} /></div>
-          <span className="muted">{fmtN(totals.present)} days present · {fmtN(totals.homeDays)} from home · {fmtN(totals.wfh)} WFH</span>
+          <span className="muted">{days(totals.present)} present · {fmtN(totals.homeDays)} from home · {fmtN(totals.wfh)} WFH</span>
         </div>
         <div className="leek-side plus">
-          <span className="leek-tag">Leek <small>owed to the team</small></span>
+          <span className="leek-tag">Leek <small>{own ? "in your favour" : "owed to the team"}</small></span>
           <dl>
             <div><dt>Overtime <small>after late</small></dt><dd className={totals.netOvertime ? undefined : "nil"}>{totals.netOvertime ? fmtDuration(totals.netOvertime) : "–"}</dd></div>
             <div><dt>Weekend / holiday</dt><dd className={totals.weekendDays ? undefined : "nil"}>{totals.weekendDays ? days(totals.weekendDays) : "–"}</dd></div>
           </dl>
         </div>
         <div className="leek-side minus">
-          <span className="leek-tag">3aleek <small>against the team</small></span>
+          <span className="leek-tag">3aleek <small>{own ? "against you" : "against the team"}</small></span>
           <dl>
             <div><dt>Short</dt><dd className={totals.short ? undefined : "nil"}>{totals.short ? fmtDuration(totals.short) : "–"}</dd></div>
             <div><dt>Late <small>after overtime</small></dt><dd className={totals.netLate ? undefined : "nil"}>{totals.netLate ? fmtDuration(totals.netLate) : "–"}</dd></div>
@@ -86,12 +88,12 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       {rows.length ? (
         <section className="stack">
           <div className="leek-bar">
-            <h2>Everyone</h2>
-            <nav className="seg" aria-label="Sort">
+            <h2>{own ? "Your details" : "Everyone"}</h2>
+            {own ? null : <nav className="seg" aria-label="Sort">
               {(Object.keys(SORTS) as SortKey[]).map((k) => (
                 <Link prefetch={false} key={k} href={href(month, k)} aria-current={k === sort ? "true" : undefined} scroll={false}>{SORTS[k].label}</Link>
               ))}
-            </nav>
+            </nav>}
           </div>
           <ul className="leek-list">
             {rows.map((r) => {
@@ -103,7 +105,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               ].filter(Boolean);
               return (
                 <li key={r.id}>
-                  <Link prefetch={false} href={`/attendance?month=${month}&user=${r.id}`} className="leek-row" title="See every day">
+                  <Link prefetch={false} href={dayHref(r.id)} className="leek-row" title="See every day">
                     <div className="leek-who">
                       <Person name={r.name} sub={r.team ?? undefined} small />
                       <div className="leek-work">
@@ -140,7 +142,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           </ul>
         </section>
       ) : (
-        <p className="muted">No employees yet. Add people on the People page.</p>
+        <p className="muted">{own ? "Nothing to show for this period." : "No employees yet. Add people on the People page."}</p>
       )}
 
       {rows.length ? (
@@ -161,7 +163,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td><Link prefetch={false} href={`/attendance?month=${month}&user=${r.id}`} style={{ textDecoration: "none" }} title="See every day"><Person name={r.name} sub={r.team ?? undefined} small /></Link></td>
+                    <td><Link prefetch={false} href={dayHref(r.id)} style={{ textDecoration: "none" }} title="See every day"><Person name={r.name} sub={r.team ?? undefined} small /></Link></td>
                     {PAYROLL_COLUMNS.map((c) => {
                       const v = r[c.key] as number;
                       return <td key={c.key} className={(v ? "" : "z ") + (HIGHLIGHT.has(c.key) ? "hl" : "")}>{c.key === "waiting" && v ? <span className="pill s-pending">{v} waiting</span> : v ? (c.fmt === "dur" ? fmtDuration(v) : fmtN(v)) : "–"}</td>;
@@ -169,18 +171,18 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
+              {own ? null : <tfoot>
                 <tr><td>Total</td>{PAYROLL_COLUMNS.map((c) => <td key={c.key} className={HIGHLIGHT.has(c.key) ? "hl" : ""}>{c.key === "workingDays" ? "" : c.fmt === "dur" ? fmtDuration(totals[c.key]) : fmtN(totals[c.key])}</td>)}</tr>
-              </tfoot>
+              </tfoot>}
             </table>
           </div>
         </details>
       ) : null}
 
       <p className="hint">
-        A normal day is {fmtN(s.dayHours)} hours (change it in Settings). <b>Overtime</b> is time beyond that on a working day plus all time on weekends and holidays.
+        A normal day is {fmtN(s.dayHours)} hours{own ? "" : " (change it in Settings)"}. <b>Overtime</b> is time beyond that on a working day plus all time on weekends and holidays.
         <b> Short</b> is time missing against expected hours, including days with no record. <b>Late</b> adds up how late each first punch-in was. Overtime pays back late time first, so the cards show what&apos;s left: <b>late after overtime</b> and <b>overtime after late</b>. The table and download keep both the totals and what&apos;s left.
-        Today isn&apos;t counted until it&apos;s over. Tap a person to see their days.
+        Today isn&apos;t counted until it&apos;s over. {own ? "Tap your card to see each day. Something wrong? Ask HR to fix it from Attendance." : "Tap a person to see their days."}
       </p>
     </div>
   );

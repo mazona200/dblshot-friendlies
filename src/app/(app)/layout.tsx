@@ -34,10 +34,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/", label: "Home", icon: "home" },
     { href: "/calendar", label: "Calendar", icon: "calendar" },
     ...(tracksAttendance(u) || seesEveryone(u) ? [{ href: "/attendance", label: "Attendance", icon: "clock", count: fixes } as Tab] : []),
-    { href: "/break", label: "Break room", icon: "spark" },
+    { href: "/break", label: approver ? "Break" : "Break room", icon: "spark" }, // shorter so approvers' extra tab fits
     { href: "/announcements", label: "News", icon: "megaphone" },
     ...(approver ? [{ href: "/approvals", label: "Approvals", icon: "check", count: waiting } as Tab] : []),
-    ...(seesEveryone(u) ? [{ href: "/team", label: "Team", icon: "people" } as Tab, { href: "/payroll", label: "Leek wa el 3aleek", icon: "sheet" } as Tab] : []),
+    ...(seesEveryone(u) ? [{ href: "/team", label: "Team", icon: "people" } as Tab] : []),
+    // HR, admins, the CEO and the owner see everyone here; employees see only themselves.
+    ...(tracksAttendance(u) || seesEveryone(u) ? [{ href: "/payroll", label: "Leek wa el 3aleek", icon: "sheet" } as Tab] : []),
     ...(u.isAdmin ? [{ href: "/people", label: "People", icon: "people", count: signups } as Tab, { href: "/settings", label: "Settings", icon: "gear" } as Tab] : []),
   ];
   // Phones get the four most-used destinations at the bottom; the rest live in the account menu.

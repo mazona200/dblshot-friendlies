@@ -67,14 +67,15 @@ export const PAYROLL_COLUMNS: { key: keyof PayrollRow; label: string; fmt: Fmt; 
   { key: "waiting", label: "Waiting", fmt: "days", group: "flags" },
 ];
 
-export async function payrollFor(month: string): Promise<PayrollRow[]> {
+/** Everyone's rows, or just one person's when `onlyId` is given (employees may only ever get their own). */
+export async function payrollFor(month: string, onlyId?: number): Promise<PayrollRow[]> {
   const s = await getSettings();
   const { from, to } = periodBounds(month);
   const today = cairoDate();
   const lastCounted = to < today ? to : addDays(today, -1); // today isn't over yet
   const dayMin = s.dayHours * 60;
   const [people, reqs, punches, early] = await Promise.all([activeUsers(), requestsInRange(from, to), punchesInRange(from, to), earlyLeavesInRange(from, to)]);
-  const tracked = people.filter((p) => !p.isOwner && !p.noAttendance);
+  const tracked = people.filter((p) => !p.isOwner && !p.noAttendance && (onlyId === undefined || p.id === onlyId));
 
   return tracked.map((p) => {
     const rules = rulesFor(s, p);
