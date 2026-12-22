@@ -116,14 +116,6 @@ export const CARRY_DEADLINE = "03-31";
 
 const halfDays = (n: number) => Math.round(n * 2) / 2;
 
-/**
- * Yearly annual days for one person, before carry-over:
- * - an explicit "Yearly annual days" on their profile always wins;
- * - no start date: the company default (Settings → annual days);
- * - first calendar year: the first-year days shared by the months they work (started by the 15th = that month counts);
- * - the next year: first-year days until their 1-year anniversary, then the full days for that whole year;
- * - after that: the full days.
- */
 /** The day an intern earns annual leave: 6 months after starting (Egypt Labour Law 14/2025), or null without a start date. */
 export function internLeaveFrom(u: Pick<User, "startDate">): string | null {
   if (!u.startDate) return null;
@@ -134,23 +126,52 @@ export function internLeaveFrom(u: Pick<User, "startDate">): string | null {
   return `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 }
 
+/** Annual days a year after 10 full years of service (Egypt Labour Law 14/2025). */
+export const SENIOR_DAYS = 30;
+const anniversary = (start: string, years: number) => `${Number(start.slice(0, 4)) + years}${start.slice(4)}`;
+
+/** Annual days earned from the start date to the end of `year`, month by month (started by the 15th = that month counts). */
+function earnedBy(start: string, s: Settings, year: number, asOf: string): number {
+  const first = Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7)) - 1 + (Number(start.slice(8, 10)) <= 15 ? 0 : 1);
+  const months = Math.max(0, (year + 1) * 12 - first);
+  let days = (Math.min(months, 12) * s.firstYearDays) / 12;
+  if (asOf >= anniversary(start, 1)) days += (Math.max(0, months - 12) * s.annualDays) / 12;
+  if (asOf >= anniversary(start, 10)) days += (Math.max(0, months - 120) * Math.max(0, SENIOR_DAYS - s.annualDays)) / 12;
+  return halfDays(days);
+}
+
+/**
+ * Yearly annual days for one person, before carry-over:
+ * - an explicit "Yearly annual days" on their profile always wins;
+ * - no start date: the company default (Settings → annual days);
+ * - otherwise by service month: the first 12 months earn the first-year days, later months the full days, and
+ *   30 a year after 10 years. Each new rate opens on the work anniversary.
+ * Example (15 then 21), started 1 Jul 2026: 7.5 for Jul–Dec 2026, 7.5 for Jan–Jun 2027, then 10.5 more for Jul–Dec 2027.
+ */
 export function yearlyDays(u: User, s: Settings, year: number, asOf: string): number {
   if (typeof u.annualDays === "number") return u.annualDays;
   // Interns: no annual leave until 6 months of service (and none without a start date to count from).
-  if (u.isIntern) {
-    const from = internLeaveFrom(u);
-    if (!from || asOf < from) return 0;
-  }
+  const internFrom = u.isIntern ? internLeaveFrom(u) : null;
+  if (u.isIntern && (!internFrom || asOf < internFrom)) return 0;
   if (!u.startDate) return s.annualDays;
-  const startYear = Number(u.startDate.slice(0, 4));
-  if (year < startYear) return 0;
-  if (year === startYear) {
-    const month = Number(u.startDate.slice(5, 7)), day = Number(u.startDate.slice(8, 10));
-    const months = 12 - month + (day <= 15 ? 1 : 0);
-    return halfDays((s.firstYearDays * months) / 12);
+  // An intern's first months are credited in the year they open, so they can't expire before they could be used.
+  const opens = Number((internFrom ?? u.startDate).slice(0, 4));
+  if (year < opens) return 0;
+  return earnedBy(u.startDate, s, year, asOf) - (year === opens ? 0 : earnedBy(u.startDate, s, year - 1, asOf));
+}
+
+/** The next days to open later this year: on a work anniversary (e.g. 10.5 more from 1 July) or an intern's 6 months. */
+export function opensLater(u: User, s: Settings, adj: Adjustments | undefined, today: string): { date: string; days: number } | null {
+  const year = Number(today.slice(0, 4));
+  if (!u.startDate || adj?.get(year)?.kind === "opening") return null;
+  const now = yearlyDays(u, s, year, today);
+  const dates = [u.isIntern ? internLeaveFrom(u) : null, `${year}${u.startDate.slice(4)}`]
+    .filter((d): d is string => !!d && d > today && d.startsWith(`${year}-`)).sort();
+  for (const date of dates) {
+    const days = yearlyDays(u, s, year, date) - now;
+    if (days > 0) return { date, days };
   }
-  if (year === startYear + 1) return asOf >= `${year}${u.startDate.slice(4)}` ? s.annualDays : s.firstYearDays;
-  return s.annualDays;
+  return null;
 }
 
 /** When someone moves to the full yearly days (their 1-year anniversary), or null if unknown. */

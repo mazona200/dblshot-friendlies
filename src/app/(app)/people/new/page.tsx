@@ -44,7 +44,7 @@ export default async function NewPersonPage() {
             <label className="field"><span>Birthday <span className="opt">(optional)</span></span><input type="date" name="birthday" /></label>
             <label className="field"><span>Yearly annual days <span className="opt">(only to override)</span></span><input type="number" name="annualDays" min={0} max={60} step={0.5} placeholder="Automatic" /></label>
           </div>
-          <p className="hint">With a start date: {s.firstYearDays} days in the first year (shared by months worked), {s.annualDays} from their 1-year anniversary.</p>
+          <p className="hint">With a start date: {s.firstYearDays} days for the first 12 months, then {s.annualDays} a year, counted month by month.</p>
         </section>
         <section>
           <h2>Access</h2>

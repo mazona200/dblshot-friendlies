@@ -18,7 +18,7 @@ import { CancelRequest } from "@/components/CancelRequest";
 import { AddToCalendar } from "@/components/CalendarSync";
 import { RequestDoc } from "@/components/DocUpload";
 import { documentsFor } from "@/lib/files";
-import { internLeaveFrom, recentAnnouncements } from "@/lib/data";
+import { internLeaveFrom, opensLater, recentAnnouncements } from "@/lib/data";
 import { Trail } from "@/components/Trail";
 import { AppBanner, PushNudge } from "@/components/pwa";
 import { getDb, schema } from "@/db";
@@ -107,6 +107,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const total = bal.allowance;
   const used = bal.used;
   const left = bal.left;
+  const later = opensLater(u, s, adj, today);
   const forecast = leaveForecast(mine, s, today, left, usage.pendingAnnual);
   const cells = Math.min(60, Math.max(Math.ceil(total), Math.ceil(used + usage.pendingAnnual)));
   const pips = Array.from({ length: cells }, (_, i) =>
@@ -261,6 +262,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
                 : used ? `${fmtN(used)} used so far this year.` : "Nothing used yet this year. Go plan something."}
           </p>
           {forecast ? <p className="carry-note">📈 {forecast}</p> : null}
+          {later && !intern ? <p className="carry-note">🗓️ {fmtN(later.days)} more days open on {fmtDate(later.date, { weekday: undefined })}.</p> : null}
           {bal.carriedLeft > 0 ? (
             <p className="carry-note">⏳ {fmtN(bal.carriedLeft)} of these are carried over from last year. Use them by {fmtDate(bal.carryDeadline!, { weekday: undefined })} or they expire.</p>
           ) : bal.expired > 0 ? (
