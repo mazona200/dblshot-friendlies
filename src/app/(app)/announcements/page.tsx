@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { DailyReads } from "@/components/DailyReads";
 import { SplitText } from "@/components/motion";
 import { requireUser } from "@/lib/auth";
 import { activeUsers, recentAnnouncements, usersById } from "@/lib/data";
@@ -44,6 +46,7 @@ export default async function AnnouncementsPage() {
           {canPost ? "Post the first one above. Everyone will see it here and on their home screen." : "Company news from HR and management will show up here."}
         </div>
       )}
+      <Suspense fallback={null}><DailyReads /></Suspense>
       <section id="polls" className="stack">
         <div className="block-head"><h2>Polls</h2><span className="muted">{polls.filter((p) => p.open).length} open</span></div>
         <PollComposer />

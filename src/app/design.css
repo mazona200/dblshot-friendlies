@@ -446,6 +446,14 @@ img.initials.photo { object-fit: cover; padding: 0; background: var(--surface-2)
 .ann h2 { font-size: 1.2rem; }
 .ann-body { white-space: pre-wrap; line-height: 1.55; }
 .ann-tools { padding-top: 4px; }
+.reads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start; }
+.reads h3 { font-size: 1.05rem; }
+.reads-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.reads-list li { display: grid; gap: 3px; padding: 11px 0; border-top: 1px solid var(--line); min-width: 0; }
+.reads-list li:first-child { border-top: 0; padding-top: 2px; }
+.reads-list a { font-weight: 650; line-height: 1.4; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.reads-list a:hover { text-decoration: underline; }
+.reads-list small { color: var(--muted); }
 .ann-home { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r); background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 22%, var(--surface)), var(--surface)); box-shadow: var(--card-shadow); text-decoration: none; color: inherit; border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); }
 .ann-home-ico { font-size: 1.5rem; flex: none; }
 .ann-home-text { display: grid; gap: 6px; min-width: 0; flex: 1; }
