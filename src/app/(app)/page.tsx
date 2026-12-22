@@ -36,7 +36,7 @@ import { KudosForm, PollBox } from "@/components/Social";
 import { leaveForecast } from "@/lib/forecast";
 import { AWARDS, latestAwards, moodEmoji, moodMessage, moodToday, quoteOfDay, recentQuotes, sentQuoteToday, wishesFor, type AwardKind } from "@/lib/extras";
 import { MoodPicker, QuoteForm, QuoteRemove, QuoteVote, WishForm } from "@/components/Extras";
-import { fmtMonth } from "@/lib/time";
+import { fmtPeriod } from "@/lib/time";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ new?: string; tab?: string }> }) {
   const [u, s] = await Promise.all([requireUser(), getSettings()]);
@@ -384,7 +384,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         ),
         awards: awards ? (
         <div className="card block a-awards">
-          <div className="block-head"><h2>Awards · {fmtMonth(awards.month)}</h2><span className="label">🏆</span></div>
+          <div className="block-head"><h2>Awards · {fmtPeriod(awards.month)}</h2><span className="label">🏆</span></div>
           <ul className="award-list">
             {awards.rows.map((a) => {
               const k = AWARDS[a.kind as AwardKind];

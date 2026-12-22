@@ -451,7 +451,7 @@ export const wishes = pgTable(
 );
 export type Wish = typeof wishes.$inferSelect;
 
-/** Monthly awards, decided on the 1st for the month before (kind: early-bird, kudos, improved, night-owl). */
+/** Monthly awards, decided on the 21st for the period that ended on the 20th (kind: early-bird, kudos, improved, night-owl). */
 export const awards = pgTable(
   "awards",
   {

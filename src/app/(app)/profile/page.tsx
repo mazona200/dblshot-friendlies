@@ -12,7 +12,7 @@ import { NORMAL, scheduleOf } from "@/lib/schedule";
 import { BirthdayForm } from "@/components/Social";
 import { PhoneForm } from "@/components/Extras";
 import { AWARDS, awardsOf, type AwardKind } from "@/lib/extras";
-import { fmtMonth } from "@/lib/time";
+import { fmtPeriod } from "@/lib/time";
 
 export default async function ProfilePage() {
   const u = await requireUser();
@@ -46,7 +46,7 @@ export default async function ProfilePage() {
           <ul className="award-badges">
             {myAwards.map((a) => {
               const k = AWARDS[a.kind as AwardKind];
-              return k ? <li key={a.id}><span aria-hidden="true">{k.emoji}</span><span><b>{k.title}</b><small>{fmtMonth(a.month)} · {a.detail}</small></span></li> : null;
+              return k ? <li key={a.id}><span aria-hidden="true">{k.emoji}</span><span><b>{k.title}</b><small>{fmtPeriod(a.month)} · {a.detail}</small></span></li> : null;
             })}
           </ul>
         </div>

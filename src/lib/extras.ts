@@ -1,10 +1,10 @@
 // Mood check-in, quote of the day, birthday wishes and monthly awards.
-import { and, desc, eq, gte, inArray, like, lte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lt, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { tracksAttendance } from "./auth";
 import { getSettings, lateBy } from "./data";
-import { addDays, cairoMinutes, monthBounds, shiftMonth } from "./time";
+import { addDays, cairoMinutes, cairoStamp, periodBounds, periodOf, shiftMonth } from "./time";
 import type { AwardKind } from "./extras-shared";
 export * from "./extras-shared";
 
@@ -72,9 +72,10 @@ export async function awardsOf(userId: number) {
   return db.select().from(schema.awards).where(eq(schema.awards.userId, userId)).orderBy(desc(schema.awards.month));
 }
 
-/** The latest month that has awards (only looks back two months). */
+/** The latest closed period (21st to 20th) that has awards (only looks back two). */
 export async function latestAwards(today: string) {
-  for (const m of [shiftMonth(today.slice(0, 7), -1), shiftMonth(today.slice(0, 7), -2)]) {
+  const current = periodOf(today);
+  for (const m of [shiftMonth(current, -1), shiftMonth(current, -2)]) {
     const rows = await awardsFor(m);
     if (rows.length) return { month: m, rows };
   }
@@ -88,12 +89,12 @@ const fmtClockMin = (m: number) => {
 };
 const fmtMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${Math.round(m % 60)}m` : `${Math.round(m)}m`);
 
-/** Works out a month's winners from punches and kudos. Needs at least 5 office days for the arrival awards. */
+/** Works out the winners of a period (21st to 20th, named by the month it ends in) from punches and kudos. Needs at least 5 office days for the arrival awards. */
 export async function computeAwards(month: string, people: User[]) {
   const db = await getDb();
   const s = await getSettings();
-  const { from, to } = monthBounds(month);
-  const prev = monthBounds(shiftMonth(month, -1));
+  const { from, to } = periodBounds(month);
+  const prev = periodBounds(shiftMonth(month, -1));
   const tracked = people.filter((p) => p.active && p.approved && tracksAttendance(p));
   const ids = tracked.map((p) => p.id);
   const punches = ids.length
@@ -135,7 +136,7 @@ export async function computeAwards(month: string, people: User[]) {
   if (better) out.push({ kind: "improved", userId: better.u.id, detail: `${fmtMins(better.latePrev - better.late)} less late than the month before` });
 
   const kudos = await db.select({ toId: schema.kudos.toId }).from(schema.kudos)
-    .where(and(gte(schema.kudos.createdAt, new Date(`${from}T00:00:00+02:00`)), lte(schema.kudos.createdAt, new Date(`${addDays(to, 1)}T00:00:00+02:00`))));
+    .where(and(gte(schema.kudos.createdAt, cairoStamp(from, "00:00")), lt(schema.kudos.createdAt, cairoStamp(addDays(to, 1), "00:00"))));
   const counts = new Map<number, number>();
   for (const k of kudos) if (people.some((p) => p.id === k.toId && p.active)) counts.set(k.toId, (counts.get(k.toId) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];

@@ -8,7 +8,7 @@ import { notify } from "./notify";
 import { normalizePrefs, type Alerts } from "./prefs";
 import { sendPush } from "./push";
 import { CAIRO, prayerTimes } from "./prayer";
-import { addDays, cairoDate, cairoMinutes, cairoTime, clock12, fmtDuration, fmtMonth, isWorkingDay, periodOf, shiftMonth, toT } from "./time";
+import { addDays, cairoDate, cairoMinutes, cairoTime, clock12, fmtDuration, fmtPeriod, isWorkingDay, PERIOD_END_DAY, periodOf, shiftMonth, toT } from "./time";
 import { planFor, rulesFor } from "./schedule";
 import { getWeather, weatherHeadsUp } from "./weather";
 import { payrollFor } from "./payroll";
@@ -102,15 +102,17 @@ export async function runAlerts(now = new Date()) {
     }
   }
 
-  // Monthly awards: on the 1st at 10:00, for the month before. Announced to everyone who wants team news.
-  if (today.endsWith("-01") && minute >= 10 * 60 && minute < 14 * 60) {
-    const month = shiftMonth(today.slice(0, 7), -1);
+  // Monthly awards: on the 21st at 10:00, for the period that ended on the 20th (up to the 25th if a run was missed).
+  // Sent once per period, to everyone who wants team news.
+  const awardDay = Number(today.slice(8));
+  if (awardDay > PERIOD_END_DAY && awardDay <= PERIOD_END_DAY + 5 && minute >= 10 * 60 && minute < 14 * 60) {
+    const month = shiftMonth(periodOf(today), -1);
     if (await once(`awards:${month}`)) {
       const won = await computeAwards(month, people.map((p) => p.u));
       if (won.length) {
         await db.insert(schema.awards).values(won.map((w) => ({ month, ...w }))).onConflictDoNothing();
         const line = won.map((w) => `${AWARDS[w.kind].emoji} ${people.find((p) => p.u.id === w.userId)?.u.name.split(" ")[0] ?? "?"}`).join("  ");
-        await sendPush(wants("team"), { title: `🏆 ${fmtMonth(month)} awards are in`, body: line, href: "/?tab=team", tag: "awards" });
+        await sendPush(wants("team"), { title: `🏆 Awards for ${fmtPeriod(month)} are in`, body: line, href: "/?tab=team", tag: "awards" });
         for (const w of won) await notify([w.userId], { title: `${AWARDS[w.kind].emoji} You won ${AWARDS[w.kind].title}!`, body: `${w.detail}. It's on your profile now.`, href: "/profile", tone: "good" });
       }
       sent.push(`awards ${month} → ${won.length}`);
