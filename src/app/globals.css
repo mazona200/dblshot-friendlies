@@ -393,17 +393,20 @@ details.menu > summary:hover, details.menu[open] > summary { border-color: var(-
 .who-chip > span:only-child { padding: 1px 0 1px 7px; }
 .who-chip .initials { width: 20px; height: 20px; font-size: .55rem; flex: none; }
 .who-chip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.at-half { --k: var(--muted); }
-.at-off { --k: var(--gold); }
-.at-home { --k: var(--t-wfh); }
-.cal-group { display: grid; gap: 3px; min-width: 0; }
-.cal-key { display: inline-flex; align-items: center; gap: 6px; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.at-off { --k: #D0533F; }
+.at-home { --k: #2B8C78; }
+.at-half { --k: #7A5BA6; }
+.cal-group { display: grid; gap: 4px; min-width: 0; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--k) 15%, var(--surface)); }
+.cal-group .cal-key { padding-left: 3px; }
+.cal-key { display: inline-flex; align-items: center; gap: 6px; font-size: .7rem; font-weight: 700; color: color-mix(in srgb, var(--k) 60%, var(--fg)); }
 .cal-key::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--k); flex: none; }
 .cal-names { display: grid; justify-items: start; gap: 2px; min-width: 0; }
-.who-chip.booked { background: color-mix(in srgb, var(--k, var(--gold)) 20%, transparent); }
+.who-chip.booked { background: color-mix(in srgb, var(--k, #5B6275) 88%, #000); color: #fff; }
 .who-chip.pending { border: 1px dashed color-mix(in srgb, var(--fg) 35%, transparent); }
 .who-chip.mine { font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--gold); }
 .who-chip.mine.pending { box-shadow: none; border: 1.5px dashed var(--gold); }
+.cal-group .who-chip:not(.booked, .pending, .mine) { padding-right: 0; }
+@media (min-width: 761px) { .cal .day { padding: 8px 6px; } .cal .day .num-d { padding: 2px 5px 0; } .cal-group { padding: 6px 5px; } }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .82rem; color: var(--muted); align-items: center; }
 @media (max-width: 760px) {
   .cal { grid-template-columns: 1fr; gap: 0; }
