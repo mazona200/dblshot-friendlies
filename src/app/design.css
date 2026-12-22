@@ -480,6 +480,8 @@ img.initials.photo { object-fit: cover; padding: 0; background: var(--surface-2)
 @media (hover: hover) { .read-top:hover > img { transform: scale(1.03); } .reads-list a:hover b { text-decoration: underline; } }
 @media (min-width: 900px) { .reads-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } .read-top { min-height: 400px; } .read-title { font-size: 1.4rem; } }
 @media (max-width: 560px) {
+  .reads-tabs { gap: 8px; justify-content: space-between; }
+  .reads-tabs button { font-size: .88rem; }
   .reads-list a { grid-template-columns: 76px minmax(0, 1fr); align-items: start; gap: 6px 13px; }
   .read-thumb { grid-row: 1 / span 2; }
   .read-main b { -webkit-line-clamp: 3; }

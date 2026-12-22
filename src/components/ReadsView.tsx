@@ -2,17 +2,20 @@
 import { useState } from "react";
 import type { Read, Topic } from "@/lib/reads";
 
+const COVER: Record<Topic, string> = { marketing: "📈", software: "💻", design: "🎨" };
+
 type Story = Omit<Read, "at"> & { date: string };
 const TABS: { id: "latest" | Topic; label: string }[] = [
   { id: "latest", label: "Latest" },
   { id: "marketing", label: "Marketing" },
   { id: "software", label: "Software" },
+  { id: "design", label: "Design" },
 ];
 
 /** The article's own photo, or a plain branded cover when it has none or it fails to load. */
 function Photo({ story }: { story: Story }) {
   const [bad, setBad] = useState(false);
-  if (!story.image || bad) return <span className="read-cover" aria-hidden="true">{story.topic === "marketing" ? "📈" : "💻"}</span>;
+  if (!story.image || bad) return <span className="read-cover" aria-hidden="true">{COVER[story.topic]}</span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={story.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} />;
 }
@@ -22,10 +25,11 @@ const Source = ({ story }: { story: Story }) => (
   <span className="read-source"><i aria-hidden="true">{initials(story.source)}</i><span>{story.source}</span></span>
 );
 
-/** One story per source first, so a busy source doesn't fill the Latest tab. */
+/** The newest of each topic first, then one per source, so no topic or busy source fills the Latest tab. */
 const mixed = (items: Story[]) => {
-  const first = items.filter((r, i) => items.findIndex((x) => x.source === r.source) === i);
-  return [...first, ...items.filter((r) => !first.includes(r))];
+  const topics = items.filter((r, i) => items.findIndex((x) => x.topic === r.topic) === i);
+  const sources = items.filter((r, i) => !topics.some((t) => t.source === r.source) && items.findIndex((x) => x.source === r.source) === i);
+  return [...new Set([...topics, ...sources, ...items])];
 };
 
 export function ReadsView({ items }: { items: Story[] }) {

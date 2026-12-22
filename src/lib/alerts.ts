@@ -1,9 +1,10 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, like } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { tracksAttendance } from "./auth";
 import { getSettings, lateBy, punchesInRange, requestsInRange } from "./data";
 import { celebrationsFrom, pendingEarlyLeaves } from "./social";
 import { AWARDS, computeAwards, nextQuoteToSend } from "./extras";
+import { dailyReads, newsToSend, TOPIC_EMOJI } from "./reads";
 import { notify } from "./notify";
 import { normalizePrefs, type Alerts } from "./prefs";
 import { sendPush } from "./push";
@@ -210,6 +211,26 @@ export async function runAlerts(now = new Date()) {
     if (!(await once(`punchout:${p.id}`))) continue;
     await sendPush([p.userId], { title: "👋 Still punched in?", body: `You punched in at ${cairoTime(p.inAt)}. Don't forget to punch out when you leave.`, href: "/", tag: "punch" });
     sent.push(`punch-out → ${p.userId}`);
+  }
+
+  // Daily news: one notification each working day with the newest story per topic. Each story is announced once.
+  // Runs last and never fails the run, because it depends on other websites.
+  if (working && minute >= 11 * 60 && minute < 15 * 60) {
+    try {
+      const ids = wants("news");
+      const done = await db.select({ key: schema.sentAlerts.key }).from(schema.sentAlerts).where(eq(schema.sentAlerts.key, `news:${today}`));
+      if (ids.length && !done.length) {
+        const seen = new Set((await db.select({ key: schema.sentAlerts.key }).from(schema.sentAlerts).where(like(schema.sentAlerts.key, "news-story:%"))).map((r) => r.key.slice("news-story:".length)));
+        const fresh = newsToSend(await dailyReads(), seen, now.getTime());
+        if (fresh.length && (await once(`news:${today}`))) {
+          for (const r of fresh) await once(`news-story:${r.link}`);
+          await sendPush(ids, { title: "📰 Today's reads", body: fresh.map((r) => `${TOPIC_EMOJI[r.topic]} ${r.title}`).join("\n"), href: "/announcements#reads", tag: "news" });
+          sent.push(`news ${fresh.length} stories → ${ids.length}`);
+        }
+      }
+    } catch (e) {
+      console.error("news alert:", e);
+    }
   }
 
   return { at: now.toISOString(), today, working, sent };

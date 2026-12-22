@@ -1,9 +1,10 @@
 /**
- * Daily reads on the News page: the newest marketing and software headlines from public RSS feeds.
+ * Daily reads on the News page: the newest marketing, software and design headlines from public RSS feeds.
  * Only the headline, the article's own preview photo and a link to the original are shown.
  * Feeds are cached for 3 hours, article details for a day.
  */
-export type Topic = "marketing" | "software";
+export type Topic = "marketing" | "software" | "design";
+export const TOPIC_EMOJI: Record<Topic, string> = { marketing: "📈", software: "💻", design: "🎨" };
 type Item = { title: string; link: string; source: string; at: number; words: number };
 export type Read = { title: string; link: string; source: string; at: number; topic: Topic; image: string | null; minutes: number | null };
 
@@ -18,6 +19,12 @@ const FEEDS = {
     { source: "InfoQ", site: "infoq.com", url: "https://feed.infoq.com/" },
     { source: "GitHub Blog", site: "github.com", url: "https://github.blog/feed/" },
     { source: "Smashing Magazine", site: "smashingmagazine.com", url: "https://www.smashingmagazine.com/feed/" },
+  ],
+  design: [
+    { source: "Creative Bloq", site: "creativebloq.com", url: "https://www.creativebloq.com/feeds.xml" },
+    { source: "Abduzeedo", site: "abduzeedo.com", url: "https://abduzeedo.com/rss.xml" },
+    { source: "BP&O", site: "bpando.org", url: "https://bpando.org/feed/" },
+    { source: "The Dieline", site: "thedieline.com", url: "https://www.thedieline.com/feed" },
   ],
 } as const;
 
@@ -98,4 +105,10 @@ export async function dailyReads(): Promise<Read[]> {
     return Promise.all(picked.map((r) => details(r, topic)));
   }));
   return topics.flat().sort((a, b) => b.at - a.at);
+}
+
+/** The newest story of each topic from the last 2 days that isn't in `seen`, for the daily notification. */
+export function newsToSend(reads: Read[], seen: Set<string>, now: number): Read[] {
+  return (Object.keys(FEEDS) as Topic[]).flatMap((topic) =>
+    reads.filter((r) => r.topic === topic && now - r.at < 2 * 86_400_000 && !seen.has(r.link)).sort((a, b) => b.at - a.at).slice(0, 1));
 }
