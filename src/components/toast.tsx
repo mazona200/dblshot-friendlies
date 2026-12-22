@@ -7,6 +7,13 @@ type Msg = { id: number; text: string; bad: boolean };
 const listeners = new Set<(m: Msg) => void>();
 let seq = 0;
 
+const CARRY_KEY = "toast-after-reload";
+
+/** Show a toast after the page reloads (a reload would wipe it otherwise). */
+export function emitToastAfterReload(state: ActionState) {
+  try { sessionStorage.setItem(CARRY_KEY, JSON.stringify(state)); } catch {}
+}
+
 export function emitToast(state: ActionState) {
   const text = state?.error ?? state?.ok;
   if (!text) return;
@@ -20,12 +27,19 @@ export function ToastHost() {
   useEffect(() => {
     const on = (m: Msg) => {
       setMsgs((xs) => [...xs.slice(-2), m]);
-      // Long, warm messages need time to read: about a third of a second per word (4–12 s).
-      const ms = Math.min(12000, Math.max(4200, m.text.split(/\s+/).length * 330 + 1200));
+      // Roasts and other long messages need time to read (and laugh): half a second per word, 6–25 s. Tap to close.
+      const ms = Math.min(25000, Math.max(6000, m.text.split(/\s+/).length * 500 + 3000));
       setTimeout(() => setMsgs((xs) => xs.filter((x) => x.id !== m.id)), ms);
     };
     listeners.add(on);
-    return () => { listeners.delete(on); };
+    // A message saved just before a reload.
+    const t = setTimeout(() => {
+      try {
+        const saved = sessionStorage.getItem(CARRY_KEY);
+        if (saved) { sessionStorage.removeItem(CARRY_KEY); emitToast(JSON.parse(saved)); }
+      } catch {}
+    }, 300);
+    return () => { listeners.delete(on); clearTimeout(t); };
   }, []);
   return (
     <div className="toasts" role="status" aria-live="polite">

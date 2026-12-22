@@ -115,85 +115,82 @@ export function GameRoom({ games, pick, scoringLeft }: { games: GameCard[]; pick
   );
 }
 
-const BREAK_KEY = "break-end";
-const BREAK_OPTIONS = [30, 15, 5] as const;
+const BREAK_TOTAL = 30 * 60; // seconds of break per day
+const breakKey = () => `break-day:${new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" })}`;
+type BreakDay = { used: number; since: number | null };
+const readBreak = (): BreakDay => {
+  try { return (JSON.parse(localStorage.getItem(breakKey()) ?? "null") as BreakDay | null) ?? { used: 0, since: null }; } catch { return { used: 0, since: null }; }
+};
+const saveBreak = (b: BreakDay) => { try { localStorage.setItem(breakKey(), JSON.stringify(b)); } catch {} };
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 /**
- * Break countdown: 30 minutes by default, or a quick 15 or 5.
- * It keeps running if you leave the page or reopen the app, and buzzes when time is up.
+ * Today's break: 30 minutes in total. Start and pause it as often as you like; it shows how much is left.
+ * Saved on this device, so it keeps going if you leave the page or close the app, and starts fresh every day.
  */
 export function BreakTimer() {
-  const [mins, setMins] = useState<number>(30);
-  const [end, setEnd] = useState<number | null>(null);
+  const [b, setB] = useState<BreakDay>({ used: 0, since: null });
   const [now, setNow] = useState<number>(0);
 
-  // Pick up a break that was started earlier (another page, or before the app was closed).
+  // Load today's break once the page is in the browser.
   useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(BREAK_KEY) ?? "null") as { end: number; mins: number } | null;
-        if (saved && saved.end > Date.now()) { setMins(saved.mins); setEnd(saved.end); }
-        else localStorage.removeItem(BREAK_KEY);
-      } catch {}
-      setNow(Date.now());
-    }, 0);
+    const t = setTimeout(() => { setB(readBreak()); setNow(Date.now()); }, 0);
     return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
-    if (end === null) return;
+    if (b.since === null) return;
     const id = setInterval(() => {
       const n = Date.now();
       setNow(n);
-      if (n >= end) {
+      if (b.used + (n - b.since!) / 1000 >= BREAK_TOTAL) {
         clearInterval(id);
-        setEnd(null);
-        try { localStorage.removeItem(BREAK_KEY); } catch {}
+        const done = { used: BREAK_TOTAL, since: null };
+        saveBreak(done);
+        setB(done);
         buzz("success");
         emitToast({ ok: "Break's over. Back to it, you've got this!" });
       }
     }, 500);
     return () => clearInterval(id);
-  }, [end]);
+  }, [b]);
 
-  const total = mins * 60;
-  const running = end !== null;
-  const left = running ? Math.max(0, Math.round((end - now) / 1000)) : total;
-  const pct = ((total - left) / total) * 100;
-  const backAt = running ? new Date(end).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo" }) : null;
+  const running = b.since !== null;
+  const used = Math.min(BREAK_TOTAL, Math.round(b.used + (running && now ? Math.max(0, now - b.since!) / 1000 : 0)));
+  const left = BREAK_TOTAL - used;
+  const pct = (used / BREAK_TOTAL) * 100;
+  const backAt = running ? new Date(now + left * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo" }) : null;
 
   function start() {
-    const e = Date.now() + total * 1000;
-    setNow(Date.now());
-    setEnd(e);
-    try { localStorage.setItem(BREAK_KEY, JSON.stringify({ end: e, mins })); } catch {}
+    const next = { used: readBreak().used, since: Date.now() };
+    saveBreak(next); setB(next); setNow(Date.now());
     buzz("tap");
   }
-  function stop() {
-    setEnd(null);
-    try { localStorage.removeItem(BREAK_KEY); } catch {}
+  function pause() {
+    const cur = readBreak();
+    const next = { used: Math.min(BREAK_TOTAL, cur.used + (cur.since ? (Date.now() - cur.since) / 1000 : 0)), since: null };
+    saveBreak(next); setB(next); setNow(Date.now());
+    buzz("tap");
   }
 
   return (
     <div className="break-timer">
       <div className="bt-ring" style={{ "--p": `${pct}%` } as React.CSSProperties}>
-        <span className="num">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
+        <span className="num">{mmss(left)}</span>
       </div>
       <div className="bt-text">
-        <b>{running ? "Enjoy your break" : `Take ${mins}`}</b>
-        <span>{running ? `Back at ${backAt}. Play a round, hunt a clue, or just stretch.` : `Start a ${mins}-minute timer, then get back fresh.`}</span>
-        {!running ? (
-          <div className="bt-opts" role="group" aria-label="Break length">
-            {BREAK_OPTIONS.map((m) => (
-              <button key={m} type="button" className="chip" aria-pressed={mins === m} onClick={() => setMins(m)}>{m} min</button>
-            ))}
-          </div>
-        ) : null}
+        <b>{!left ? "Break used up for today" : running ? "On a break" : used ? "Break paused" : "30 minutes of break today"}</b>
+        <span>
+          {!left ? "That's all 30 minutes. It resets tomorrow."
+            : running ? `${mmss(left)} left. If you stay out, you're due back at ${backAt}.`
+            : used ? `You've used ${mmss(used)}. ${mmss(left)} left for today.`
+            : "Start it when you go on break and stop it when you're back. Use it in one go or in bits."}
+        </span>
         <div>
-          {running ? (
-            <button type="button" className="btn sm" onClick={stop}>End break early</button>
+          {!left ? null : running ? (
+            <button type="button" className="btn sm" onClick={pause}>Stop, I&apos;m back</button>
           ) : (
-            <button type="button" className="btn sm bt-start" onClick={start}>Start {mins}-minute break</button>
+            <button type="button" className="btn sm bt-start" onClick={start}>{used ? "Continue break" : "Start break"}</button>
           )}
         </div>
       </div>

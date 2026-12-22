@@ -9,7 +9,7 @@ import { useToastAction } from "./toast";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { autoPunchIn, punchFromHome, punchIn, punchOut } from "@/app/actions";
 import { usePrefs } from "./Prefs";
-import { emitToast } from "./toast";
+import { emitToastAfterReload } from "./toast";
 import { useFormStatus } from "react-dom";
 
 const PLACE: Record<string, string> = { home: "from home", qr: "scanned the office QR", office: "at the office", remote: "away from the office", unknown: "no location shared", located: "location saved", wifi: "on the office Wi-Fi" };
@@ -73,7 +73,7 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
       const fd = new FormData();
       if ("here" in r) { fd.set("lat", String(r.here.lat)); fd.set("lng", String(r.here.lng)); fd.set("acc", String(r.here.acc)); }
       const res = await autoPunchIn(null, fd);
-      if (res?.ok) { emitToast(res); window.location.reload(); }
+      if (res?.ok) { emitToastAfterReload(res); window.location.reload(); }
     };
     void attempt();
     document.addEventListener("visibilitychange", attempt);
