@@ -4,7 +4,7 @@ import { requireUser, seesEveryone, tracksAttendance } from "@/lib/auth";
 import { allTeams, teamsOf } from "@/lib/teams";
 import { redirect } from "next/navigation";
 import { activeUsers, buildDays, getSettings, punchesFor, punchesInRange, punchMinutes, requestsFor, requestsInRange, lateBy, PLACE_LABEL } from "@/lib/data";
-import { cairoDate, cairoTime, cairoTime24, fmtClock, fmtDate, fmtDuration, fmtHours, fmtMonth, isMonth, isWorkingDay, monthBounds, shiftMonth } from "@/lib/time";
+import { cairoDate, cairoTime, cairoTime24, fmtClock, fmtDate, fmtDuration, fmtHours, fmtMonth, isMonth, isWorkingDay, periodBounds, periodOf, fmtPeriod, shiftMonth } from "@/lib/time";
 import { LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
 import { Person } from "@/components/Brand";
 import { FixPunch } from "@/components/FixPunch";
@@ -15,14 +15,14 @@ import { avatarUrl } from "@/lib/files";
 import { expectedMinutes, summarizeMonth, todayStatus } from "@/lib/attendance";
 import { LateChart, MonthCard, TodayCard } from "@/components/AttendanceSummary";
 import { AttendanceFilter } from "@/components/AttendanceFilter";
-import { earlyLeavesInRange } from "@/lib/social";
+import { earlyLeavesInRange, excusesOf } from "@/lib/social";
 import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { MonthGrid } from "@/components/MonthGrid";
 
 export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string; user?: string; team?: string }> }) {
   const [me, sp, s, active] = await Promise.all([requireUser(), searchParams, getSettings(), activeUsers()]);
   const today = cairoDate();
-  const month = isMonth(sp.month) ? sp.month : today.slice(0, 7);
+  const month = isMonth(sp.month) ? sp.month : periodOf(today);
   const everyone = seesEveryone(me);
   const meTracked = tracksAttendance(me);
   // The owner and "no attendance" people never punch in, so they aren't listed.
@@ -42,7 +42,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const isHr = me.isHr;
   const canFix = isHr && target.id !== me.id;
 
-  const { from, to } = monthBounds(month);
+  const { from, to } = periodBounds(month);
   const db = await getDb();
   const [punches, leaves, myFixes, queue, everyoneData, early] = await Promise.all([
     punchesFor(target.id, from, to),
@@ -55,10 +55,11 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     ]) : null,
     earlyLeavesInRange(from, to, true),
   ]);
-  const earlyOf = (userId: number) => new Map(early.filter((e) => e.userId === userId && e.status === "approved").map((e) => [e.workDate, e.minutes]));
+  const excuses = (userId: number) => excusesOf(early.filter((e) => e.userId === userId));
+  const earlyOf = (userId: number) => excuses(userId).early;
   const fixFor = (d: string) => myFixes.filter((f) => f.workDate === d).at(-1);
   const byId = new Map(people.map((p) => [p.id, p]));
-  const days = buildDays(month, punches, leaves, s, target);
+  const days = buildDays(month, punches, leaves, s, target, excuses(target.id).late);
   const overtimeOf = (d: (typeof days)[number]) => {
     if (!d.minutes || d.date === today) return 0;
     if (!d.working) return d.minutes;
@@ -66,7 +67,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   };
   const joined = cairoDate(target.createdAt);
   const summary = summarizeMonth(days, s, today, joined, earlyOf(target.id));
-  const isThisMonth = month === today.slice(0, 7);
+  const isThisMonth = month === periodOf(today);
   const todayInfo = isThisMonth ? todayStatus(days.find((d) => d.date === today), s) : null;
 
   // Today board for people who can see others
@@ -74,7 +75,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   let roster: { p: (typeof people)[number]; m: ReturnType<typeof summarizeMonth> }[] = [];
   if (everyoneData) {
     const [tp, tl, mp, ml] = everyoneData;
-    roster = inScope.map((p) => ({ p, m: summarizeMonth(buildDays(month, mp.filter((x) => x.userId === p.id), ml.filter((x) => x.userId === p.id), s, p), s, today, cairoDate(p.createdAt), earlyOf(p.id)) }));
+    roster = inScope.map((p) => ({ p, m: summarizeMonth(buildDays(month, mp.filter((x) => x.userId === p.id), ml.filter((x) => x.userId === p.id), s, p, excuses(p.id).late), s, today, cairoDate(p.createdAt), earlyOf(p.id)) }));
     board = inScope.map((p) => {
       const ps = tp.filter((x) => x.userId === p.id);
       const lv = tl.find((x) => x.userId === p.id);
@@ -107,13 +108,13 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     <div className="stack-lg">
       <div className="view-head">
         <div className="titles">
-          <span className="label">Attendance · {fmtMonth(month)}</span>
+          <span className="label">Attendance · {fmtPeriod(month)}</span>
           <SplitText text={showAll ? (teamFilter ? (teamFilter === "none" ? "No team" : teamFilter) : "Everyone") : target.id === me.id ? "Your punches" : target.name} />
         </div>
         <div className="month-step">
-          <Link prefetch={false} className="btn" href={q(shiftMonth(month, -1))} aria-label="Previous month">‹</Link>
-          <strong>{fmtMonth(month)}</strong>
-          <Link prefetch={false} className="btn" href={q(shiftMonth(month, 1))} aria-label="Next month">›</Link>
+          <Link prefetch={false} className="btn" href={q(shiftMonth(month, -1))} aria-label="Previous period">‹</Link>
+          <strong>{fmtPeriod(month)}</strong>
+          <Link prefetch={false} className="btn" href={q(shiftMonth(month, 1))} aria-label="Next period">›</Link>
         </div>
       </div>
 
@@ -141,7 +142,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                   <span className="req-dates">{fmtDate(f.workDate, { weekday: "long" })}</span>
                   <span>{[f.inTime && `Arrived ${f.inTime}`, f.outTime && `Left ${f.outTime}`].filter(Boolean).join(" · ")}</span>
                   <p className="req-note">“{f.reason}”</p>
-                  <Link prefetch={false} href={q(f.workDate.slice(0, 7), f.userId)} className="btn link" style={{ justifySelf: "start" }}>See their month</Link>
+                  <Link prefetch={false} href={q(periodOf(f.workDate), f.userId)} className="btn link" style={{ justifySelf: "start" }}>See their month</Link>
                 </div>
                 <DecideFix id={f.id} />
               </li>
@@ -175,7 +176,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           ) : null}
 
           <div className="card block">
-            <div className="block-head"><h2>{fmtMonth(month)}{isThisMonth ? " so far" : ""}</h2><span className="muted">Tap someone to see their days</span></div>
+            <div className="block-head"><h2>{fmtPeriod(month)}{isThisMonth ? " so far" : ""}</h2><span className="muted">Tap someone to see their days</span></div>
             <ul className="att-roster">
               {roster.map(({ p, m }) => (
                 <li key={p.id}>
@@ -200,10 +201,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       ) : (
         <>
           {todayInfo ? <TodayCard t={todayInfo} self={target.id === me.id} name={target.name} workStart={s.workStart} grace={s.graceMinutes} today={today} /> : null}
-          <MonthCard m={summary} label={`${fmtMonth(month)}${isThisMonth ? " so far" : ""}`} />
+          <MonthCard m={summary} label={`${fmtPeriod(month)}${isThisMonth ? " so far" : ""}`} />
           {isThisMonth && target.id === me.id && meTracked ? (
-            <EarlyLeaveCard allowance={s.earlyLeaveMinutes} today={today}
-              booked={early.filter((e) => e.userId === me.id).sort((a, b) => a.workDate.localeCompare(b.workDate)).map((e) => ({ id: e.id, workDate: e.workDate, minutes: e.minutes, note: e.note, status: e.status }))} />
+            <EarlyLeaveCard allowance={s.earlyLeaveMinutes} today={today} periodFrom={from} periodTo={to}
+              booked={early.filter((e) => e.userId === me.id).sort((a, b) => a.workDate.localeCompare(b.workDate)).map((e) => ({ id: e.id, workDate: e.workDate, minutes: e.minutes, note: e.note, status: e.status, kind: e.kind }))} />
           ) : null}
           <MonthGrid month={month} days={days} today={today} joined={joined} />
           <LateChart days={days} today={today} joined={joined} />
@@ -242,6 +243,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                       {leaveLabel && d.punches.length ? <span className="tchip" data-t={leaveTypeOf(d.leave!.type)}>{leaveLabel}</span> : null}
                       {!d.working ? <span className="pill s-info">Weekend</span> : null}
                       {d.late ? <span className="pill s-pending">Late {fmtDuration(d.late)}</span> : null}
+                      {d.lateExcused ? <span className="pill s-approved">⏰ {fmtDuration(d.lateExcused)} late approved</span> : null}
                       {ot ? <span className="pill s-approved">+{fmtDuration(ot)} overtime</span> : null}
                       {d.missingOut ? <span className="pill s-rejected">No punch-out</span> : null}
                       {canFix ? d.punches.map((p) => (

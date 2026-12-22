@@ -114,6 +114,25 @@ export function monthBounds(month: string) {
   const [y, m] = month.split("-").map(Number);
   return { from: `${month}-01`, to: toISO(Date.UTC(y, m, 0)) };
 }
+/**
+ * Attendance runs from the 21st to the 20th. A period is named by the month it ends in:
+ * "2026-12" is 21 Nov 2026 to 20 Dec 2026. Late time, overtime, the early/late allowance and
+ * Leek wa el 3aleek all reset after the 20th.
+ */
+export const PERIOD_END_DAY = 20;
+export function periodBounds(month: string) {
+  return { from: `${shiftMonth(month, -1)}-${String(PERIOD_END_DAY + 1).padStart(2, "0")}`, to: `${month}-${String(PERIOD_END_DAY).padStart(2, "0")}` };
+}
+/** The period a day belongs to: the 21st onwards counts towards next month's period. */
+export function periodOf(day: string) {
+  return Number(day.slice(8)) > PERIOD_END_DAY ? shiftMonth(day.slice(0, 7), 1) : day.slice(0, 7);
+}
+/** "21 Nov – 20 Dec 2026" */
+export function fmtPeriod(month: string) {
+  const { from, to } = periodBounds(month);
+  const f = (d: string, y: boolean) => new Date(toT(d)).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
+  return `${f(from, from.slice(0, 4) !== to.slice(0, 4))} – ${f(to, true)}`;
+}
 export const isMonth = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}$/.test(s);
 export function fmtMonth(month: string) {
   return new Date(toT(month + "-01")).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });

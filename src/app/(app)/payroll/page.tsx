@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser, seesEveryone } from "@/lib/auth";
 import { PAYROLL_COLUMNS, payrollFor, type PayrollRow } from "@/lib/payroll";
 import { getSettings } from "@/lib/data";
-import { cairoDate, fmtDuration, fmtMonth, fmtN, isMonth, shiftMonth } from "@/lib/time";
+import { cairoDate, fmtDuration, fmtMonth, fmtN, fmtPeriod, isMonth, periodOf, shiftMonth } from "@/lib/time";
 import { Person } from "@/components/Brand";
 
 const HIGHLIGHT = new Set(["netOvertime", "short", "netLate", "unpaid", "noRecord"]);
@@ -29,7 +29,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const u = await requireUser();
   if (!seesEveryone(u)) redirect("/");
   const sp = await searchParams;
-  const month = isMonth(sp.month) ? sp.month : cairoDate().slice(0, 7);
+  const month = isMonth(sp.month) ? sp.month : periodOf(cairoDate());
   const sort: SortKey = sp.sort && sp.sort in SORTS ? (sp.sort as SortKey) : "name";
   const [all, s] = await Promise.all([payrollFor(month), getSettings()]);
   const rows = [...all].sort((a, b) => SORTS[sort].by(a, b) || a.name.localeCompare(b.name));
@@ -44,20 +44,20 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       <div className="view-head">
         <div className="titles"><span className="label">{viewOnly ? "HR · view only" : "ليك وعليك · Private"}</span><SplitText text="Leek wa el 3aleek" /></div>
         <div className="month-step">
-          <Link prefetch={false} className="btn" href={href(shiftMonth(month, -1))} aria-label="Previous month">‹</Link>
-          <strong>{fmtMonth(month)}</strong>
-          <Link prefetch={false} className="btn" href={href(shiftMonth(month, 1))} aria-label="Next month">›</Link>
+          <Link prefetch={false} className="btn" href={href(shiftMonth(month, -1))} aria-label="Previous period">‹</Link>
+          <strong>{fmtPeriod(month)}</strong>
+          <Link prefetch={false} className="btn" href={href(shiftMonth(month, 1))} aria-label="Next period">›</Link>
         </div>
         <a className="btn primary" style={{ padding: "10px 20px" }} href={`/api/payroll?month=${month}`}>Download CSV <span className="arr" aria-hidden="true">→</span></a>
       </div>
 
       {waiting ? (
-        <div className="warn-line">{waiting} {waiting === 1 ? "request touching this month is" : "requests touching this month are"} still waiting for approval. Decide them before running payroll.</div>
+        <div className="warn-line">{waiting} {waiting === 1 ? "request touching this period is" : "requests touching this period are"} still waiting for approval. Decide them before running payroll.</div>
       ) : null}
 
       <section className="leek-sum">
         <div className="navy leek-hours">
-          <span className="label">{fmtMonth(month)} · {rows.length} {rows.length === 1 ? "person" : "people"}</span>
+          <span className="label">{fmtPeriod(month)} · {rows.length} {rows.length === 1 ? "person" : "people"}</span>
           <div className="leek-big">
             <b>{fmtDuration(totals.worked)}</b>
             <span>worked of {fmtDuration(totals.expected)} expected so far</span>

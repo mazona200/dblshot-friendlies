@@ -82,7 +82,7 @@ export default async function ApprovalsPage() {
       </div>
       {earlyQueue.length ? (
         <>
-          <div className="block-head"><h2>Early leave</h2><span className="muted">{earlyQueue.length}</span></div>
+          <div className="block-head"><h2>Early leave &amp; late arrival</h2><span className="muted">{earlyQueue.length}</span></div>
           <ul className="ledger">
             {earlyQueue.map((e) => {
               const who = people.get(e.userId);
@@ -91,12 +91,12 @@ export default async function ApprovalsPage() {
                   <Person name={who?.name ?? "Unknown"} sub={who?.title ?? undefined} photo={who ? avatarUrl(who) : null} />
                   <div style={{ display: "grid", gap: 7 }}>
                     <div className="req-line">
-                      <span className="tchip">🚪 Leave early</span>
+                      <span className="tchip">{e.kind === "late" ? "⏰ Arrive late" : "🚪 Leave early"}</span>
                       <span className="req-dates">{e.workDate === cairoDate() ? "Today" : fmtDate(e.workDate, { year: undefined })}</span>
-                      <span className="req-days">{fmtDuration(e.minutes)} early</span>
+                      <span className="req-days">{fmtDuration(e.minutes)} {e.kind === "late" ? "late" : "early"}</span>
                     </div>
                     {e.note ? <p className="req-note">{e.note}</p> : null}
-                    <span className="sent">Sent {fmtStamp(e.createdAt)} · {fmtDuration(Math.max(0, (earlyLeft.get(e.id) ?? 0)))} of {fmtDuration(s.earlyLeaveMinutes)} left that month before this</span>
+                    <span className="sent">Sent {fmtStamp(e.createdAt)} · {fmtDuration(Math.max(0, (earlyLeft.get(e.id) ?? 0)))} of {fmtDuration(s.earlyLeaveMinutes)} left this period before this</span>
                   </div>
                   <EarlyDecide id={e.id} />
                 </li>

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { LeaveRequest, Punch, Settings, User } from "@/db/schema";
-import { addDays, cairoDate, cairoMinutes, countWorkingDays, isWorkingDay, monthBounds } from "./time";
+import { addDays, cairoDate, cairoMinutes, countWorkingDays, isWorkingDay, periodBounds } from "./time";
 import { planFor, rulesFor, startShift } from "./schedule";
 import { leaveTypeOf } from "./leave";
 
@@ -266,12 +266,17 @@ export type DayRow = {
   home: boolean;
   /** Afternoon half day: starts halfway through the normal day. */
   pm: boolean;
+  /** Late minutes forgiven by an approved late-arrival request. */
+  lateExcused: number;
 };
 
-/** One row per day of the month (up to today) for one person. */
-export function buildDays(month: string, punches: Punch[], leaves: LeaveRequest[], s: Settings, who?: { schedule?: unknown } | null): DayRow[] {
+/**
+ * One row per day of the attendance period (21st to the 20th, up to today) for one person.
+ * `lateExcused` is approved late-arrival time per day, taken off that day's late minutes.
+ */
+export function buildDays(month: string, punches: Punch[], leaves: LeaveRequest[], s: Settings, who?: { schedule?: unknown } | null, lateExcused: Map<string, number> = new Map()): DayRow[] {
   const rules = rulesFor(s, who);
-  const { from, to } = monthBounds(month);
+  const { from, to } = periodBounds(month);
   const today = cairoDate();
   const last = to < today ? to : today;
   const out: DayRow[] = [];
@@ -288,7 +293,8 @@ export function buildDays(month: string, punches: Punch[], leaves: LeaveRequest[
       firstIn,
       lastOut: closed.length ? closed[closed.length - 1].outAt : null,
       missingOut: ps.some((p) => !p.outAt && p.workDate !== today),
-      late: firstIn ? lateBy(firstIn, s, who) : 0,
+      late: firstIn ? Math.max(0, lateBy(firstIn, s, who) - (lateExcused.get(d) ?? 0)) : 0,
+      lateExcused: firstIn ? Math.min(lateBy(firstIn, s, who), lateExcused.get(d) ?? 0) : 0,
       leave,
       places: [...new Set(ps.map((p) => p.inPlace))],
       half: planFor(who, d).half,

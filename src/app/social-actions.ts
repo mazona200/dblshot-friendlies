@@ -7,7 +7,7 @@ import { requireUser, tracksAttendance } from "@/lib/auth";
 import { activeUsers, getCeo, getSettings } from "@/lib/data";
 import { notify } from "@/lib/notify";
 import { KUDOS_EMOJI, earlyLeaveUsed } from "@/lib/social";
-import { addDays, cairoDate, fmtDate, fmtDuration, isISO, isWorkingDay, monthBounds } from "@/lib/time";
+import { addDays, cairoDate, fmtDate, fmtDuration, isISO, isWorkingDay, periodBounds, periodOf } from "@/lib/time";
 import { rulesFor } from "@/lib/schedule";
 import type { ActionState } from "./actions";
 
@@ -122,8 +122,9 @@ export async function deletePoll(_: ActionState, fd: FormData): Promise<ActionSt
 
 // ---------------- early leave ----------------
 /**
- * Ask for part of the monthly early-leave allowance (2 hours by default) on a day.
- * The CEO approves it; once approved, payroll forgives that much short time on that day.
+ * Ask for part of the monthly allowance (2 hours by default) to leave early or arrive late on a day.
+ * The CEO approves it; once approved, that much short time (early) or late time (late) is forgiven that day.
+ * The allowance runs from the 21st to the 20th, like the rest of attendance.
  */
 export async function takeEarlyLeave(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireUser();
@@ -132,34 +133,36 @@ export async function takeEarlyLeave(_: ActionState, fd: FormData): Promise<Acti
   const day = str(fd, "date") || cairoDate();
   const minutes = int(fd, "minutes");
   const note = str(fd, "note").slice(0, 200) || null;
+  const kind = str(fd, "kind") === "late" ? "late" : "early";
   const today = cairoDate();
-  const { from } = monthBounds(today.slice(0, 7));
-  if (!isISO(day) || day < from || day > addDays(today, 31)) return fail("Pick a day from this month or the next few weeks.");
+  const { from } = periodBounds(periodOf(today));
+  if (!isISO(day) || day < from || day > addDays(today, 31)) return fail("Pick a day from this period (since the 21st) or the next few weeks.");
   if (!isWorkingDay(day, rulesFor(s, u))) return fail("That's not a working day for you.");
   if (!minutes || minutes < 15 || minutes % 15) return fail("Pick how long, in steps of 15 minutes.");
   const used = await earlyLeaveUsed(u.id, day);
-  const existing = used.rows.find((r) => r.workDate === day);
-  const left = s.earlyLeaveMinutes - used.minutes + (existing?.minutes ?? 0);
-  if (minutes > left) return fail(left > 0 ? `You have ${fmtDuration(left)} of early leave left that month.` : "You've used all your early leave for that month.");
+  const existing = used.rows.find((r) => r.workDate === day && r.kind === kind);
+  const left = s.earlyLeaveMinutes - used.minutes + (existing && existing.status !== "declined" ? existing.minutes : 0);
+  if (minutes > left) return fail(left > 0 ? `You have ${fmtDuration(left)} left of your monthly allowance.` : "You've used your whole allowance until the 20th.");
   const db = await getDb();
   // The CEO's own early leave needs nobody's approval.
   const status = u.isCeo ? "approved" : "pending";
   const decidedAt = u.isCeo ? new Date() : null;
   if (existing) await db.update(schema.earlyLeaves).set({ minutes, note, status, decidedAt }).where(eq(schema.earlyLeaves.id, existing.id));
-  else await db.insert(schema.earlyLeaves).values({ userId: u.id, workDate: day, minutes, note, status, decidedAt });
+  else await db.insert(schema.earlyLeaves).values({ userId: u.id, workDate: day, minutes, note, kind, status, decidedAt });
   const when = day === today ? "today" : `on ${fmtDate(day, { year: undefined })}`;
-  if (u.isCeo) return done(`Early leave saved: ${fmtDuration(minutes)} ${when}.`);
+  const what = kind === "late" ? `arrive ${fmtDuration(minutes)} late` : `leave ${fmtDuration(minutes)} early`;
+  if (u.isCeo) return done(`Saved: ${what} ${when}.`);
   const ceo = await getCeo();
   if (ceo) {
-    await notify([ceo.id], { title: `🚪 ${u.name.split(" ")[0]} wants to leave ${fmtDuration(minutes)} early ${when}`, body: note ?? "From their monthly early-leave allowance. Approve or decline it.", href: "/approvals", tone: "info" });
+    await notify([ceo.id], { title: `${kind === "late" ? "⏰" : "🚪"} ${u.name.split(" ")[0]} wants to ${what} ${when}`, body: note ?? "From their monthly 2-hour allowance. Approve or decline it.", href: "/approvals", tone: "info" });
   }
-  return done(`Sent to the CEO: ${fmtDuration(minutes)} early ${when}. You'll get a notification when it's decided.`);
+  return done(`Sent to the CEO: ${what} ${when}. You'll get a notification when it's decided.`);
 }
 
 /** CEO: approve or decline an early-leave request. */
 export async function decideEarlyLeave(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireUser();
-  if (!u.isCeo) return fail("Only the CEO approves early leave.");
+  if (!u.isCeo) return fail("Only the CEO approves these requests.");
   const id = int(fd, "id");
   const approve = str(fd, "action") === "approved";
   if (!id) return fail("Missing early leave.");
@@ -168,9 +171,11 @@ export async function decideEarlyLeave(_: ActionState, fd: FormData): Promise<Ac
   if (!r) return fail("This was already decided or cancelled.");
   await db.update(schema.earlyLeaves).set({ status: approve ? "approved" : "declined", decidedAt: new Date() }).where(eq(schema.earlyLeaves.id, id));
   const when = r.workDate === cairoDate() ? "today" : `on ${fmtDate(r.workDate, { year: undefined })}`;
+  const late = r.kind === "late";
+  const name = late ? "Late arrival" : "Early leave";
   await notify([r.userId], approve
-    ? { title: `✅ Early leave approved`, body: `You can leave ${fmtDuration(r.minutes)} early ${when}.`, href: "/", tone: "good" }
-    : { title: `Early leave declined`, body: `Your ${fmtDuration(r.minutes)} early leave ${when} wasn't approved. The time is back in your allowance.`, href: "/", tone: "bad" });
+    ? { title: `✅ ${name} approved`, body: late ? `You can arrive ${fmtDuration(r.minutes)} late ${when}.` : `You can leave ${fmtDuration(r.minutes)} early ${when}.`, href: "/", tone: "good" }
+    : { title: `${name} declined`, body: `Your ${fmtDuration(r.minutes)} ${late ? "late arrival" : "early leave"} ${when} wasn't approved. The time is back in your allowance.`, href: "/", tone: "bad" });
   return done(approve ? "Approved." : "Declined.");
 }
 
@@ -183,7 +188,7 @@ export async function cancelEarlyLeave(_: ActionState, fd: FormData): Promise<Ac
     .where(and(eq(schema.earlyLeaves.id, id), eq(schema.earlyLeaves.userId, u.id), lte(schema.earlyLeaves.workDate, addDays(cairoDate(), 62)))).limit(1);
   if (!r || (r.workDate < cairoDate() && r.status !== "declined")) return fail("Only today's or future early leave can be cancelled.");
   await db.delete(schema.earlyLeaves).where(eq(schema.earlyLeaves.id, id));
-  return done(r.status === "declined" ? "Removed." : "Early leave cancelled. The time is back in your allowance.");
+  return done(r.status === "declined" ? "Removed." : `${r.kind === "late" ? "Late arrival" : "Early leave"} cancelled. The time is back in your allowance.`);
 }
 
 // ---------------- calendar reminders ----------------

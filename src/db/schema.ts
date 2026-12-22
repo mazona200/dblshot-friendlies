@@ -368,12 +368,14 @@ export const earlyLeaves = pgTable(
     workDate: date("work_date", { mode: "string" }).notNull(),
     minutes: integer("minutes").notNull(),
     note: text("note"),
+    /** "early" (leave before the end of the day) or "late" (arrive after the start). Both share one monthly allowance. */
+    kind: text("kind").notNull().default("early"),
     /** "pending" (waiting for the CEO), "approved" or "declined". Rows from before approvals existed are approved. */
     status: text("status").notNull().default("approved"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("early_leaves_user_day").on(t.userId, t.workDate)],
+  (t) => [uniqueIndex("early_leaves_user_day_kind").on(t.userId, t.workDate, t.kind)],
 );
 export type EarlyLeave = typeof earlyLeaves.$inferSelect;
 

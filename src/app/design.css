@@ -584,6 +584,12 @@ img.initials.photo { object-fit: cover; padding: 0; background: var(--surface-2)
 .early-track i { display: block; height: 100%; border-radius: inherit; background: var(--gold); transition: width .4s cubic-bezier(.16, 1, .3, 1); }
 .early-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .early-form .wide { grid-column: 1 / -1; }
+.early-form .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.early-form .seg label { flex: 1; min-width: 130px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); cursor: pointer; font-weight: 600; }
+.early-form .seg label:has(input:checked) { border-color: var(--gold, #f5b82e); background: color-mix(in srgb, var(--gold, #f5b82e) 16%, transparent); }
+.early-form .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.early-form .seg label { position: relative; white-space: nowrap; }
+.early-form .seg label:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
 .early-form > div:last-of-type { grid-column: 1 / -1; }
 .early-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .early-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .9rem; }

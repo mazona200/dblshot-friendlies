@@ -8,7 +8,7 @@ import {
 import { TodayBoard, todayRows } from "@/components/TodayBoard";
 import { DayBreakdown } from "@/components/DayBreakdown";
 import { COVER_BY_DAY, summarizeMonth } from "@/lib/attendance";
-import { addDays, cairoDate, cairoHour, cairoTime, countWorkingDays, fmtClock, fmtDate, fmtDays, fmtDuration, fmtHours, fmtN, fmtRange, isWorkingDay, toT, WEEKDAYS } from "@/lib/time";
+import { addDays, cairoDate, cairoHour, cairoTime, countWorkingDays, fmtClock, fmtDate, fmtDays, fmtDuration, fmtHours, fmtN, fmtRange, isWorkingDay, periodBounds, periodOf, toT, WEEKDAYS } from "@/lib/time";
 import { LEAVE_TYPES, STATUS_CLASS, STATUS_LABEL, isPending, leaveTypeOf } from "@/lib/leave";
 import { Avatar, Person } from "@/components/Brand";
 import { avatarUrl } from "@/lib/files";
@@ -29,7 +29,7 @@ import { isTabId } from "@/lib/homeTabs";
 import { cookies } from "next/headers";
 import { CustomizeButton } from "@/components/Customize";
 import { breakroomSummary } from "@/lib/fun";
-import { celebrationsFrom, earlyLeaveUsed, pollsFor, recentKudos } from "@/lib/social";
+import { celebrationsFrom, earlyLeaveUsed, excusesOf, pollsFor, recentKudos } from "@/lib/social";
 import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
 import { KudosForm, PollBox } from "@/components/Social";
@@ -66,9 +66,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     pollsFor(u.id, 6),
   ]);
   // Late time this month, and how much overtime has made up for it so far (the 20th is the last day to make it up).
-  const monthPunches = tracksAttendance(u) ? await punchesFor(u.id, `${today.slice(0, 7)}-01`, today) : [];
+  const period = periodOf(today);
+  const excused = excusesOf(early.rows);
+  const monthPunches = tracksAttendance(u) ? await punchesFor(u.id, periodBounds(period).from, today) : [];
   const monthSum = tracksAttendance(u)
-    ? summarizeMonth(buildDays(today.slice(0, 7), monthPunches, mine, s, u), s, today, cairoDate(u.createdAt), new Map(early.rows.filter((r) => r.status === "approved").map((r) => [r.workDate, r.minutes])))
+    ? summarizeMonth(buildDays(period, monthPunches, mine, s, u, excused.late), s, today, cairoDate(u.createdAt), excused.early)
     : null;
   const lateCover = monthSum && monthSum.lateTotal > 0 ? { late: monthSum.lateTotal, covered: Math.min(monthSum.lateTotal, monthSum.overtime) } : null;
   const hasPushDevice = (await (await getDb()).select({ id: schema.pushSubscriptions.id }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).limit(1)).length > 0;
@@ -203,7 +205,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           {lateCover ? (
             <div className="cover-late">
               <div className="cover-head">
-                <b>Late this month</b>
+                <b>Late since the 21st</b>
                 <span className={lateCover.covered >= lateCover.late ? "ok" : ""}>{fmtDuration(lateCover.covered)} of {fmtDuration(lateCover.late)} covered</span>
               </div>
               <div className="early-track" role="img" aria-label={`${fmtDuration(lateCover.covered)} of ${fmtDuration(lateCover.late)} late time covered by overtime`}>
@@ -211,17 +213,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
               </div>
               <p className="hint">{lateCover.covered >= lateCover.late
                 ? "All covered by overtime. Nice 👏"
-                : Number(today.slice(8)) < COVER_BY_DAY
-                  ? `Stay ${fmtDuration(lateCover.late - lateCover.covered)} longer by the ${COVER_BY_DAY}th to make it up. Today's extra time counts once the day is over.`
-                  : Number(today.slice(8)) === COVER_BY_DAY
-                    ? `Today is the last day: stay ${fmtDuration(lateCover.late - lateCover.covered)} longer to make it up.`
-                    : `Making up late time closed on the ${COVER_BY_DAY}th for this month.`}</p>
+                : today === periodBounds(period).to
+                  ? `Today is the last day: stay ${fmtDuration(lateCover.late - lateCover.covered)} longer to make it up.`
+                  : `Stay ${fmtDuration(lateCover.late - lateCover.covered)} longer by ${fmtDate(periodBounds(period).to, { weekday: undefined, year: undefined })} to make it up. Today's extra time counts once the day is over.`}</p>
             </div>
           ) : null}
           {s.earlyLeaveMinutes ? (
             <details className="early-more">
-              <summary>Leaving early? <span className="muted">{fmtHours(Math.max(0, s.earlyLeaveMinutes - early.minutes))} left this month</span></summary>
-              <EarlyLeaveCard compact allowance={s.earlyLeaveMinutes} today={today} booked={early.rows.map((r) => ({ id: r.id, workDate: r.workDate, minutes: r.minutes, note: r.note, status: r.status }))} />
+              <summary>Late or leaving early? <span className="muted">{fmtHours(Math.max(0, s.earlyLeaveMinutes - early.minutes))} left until the {COVER_BY_DAY}th</span></summary>
+              <EarlyLeaveCard compact allowance={s.earlyLeaveMinutes} today={today} periodFrom={periodBounds(period).from} periodTo={periodBounds(period).to} booked={early.rows.map((r) => ({ id: r.id, workDate: r.workDate, minutes: r.minutes, note: r.note, status: r.status, kind: r.kind }))} />
             </details>
           ) : null}
         </div>

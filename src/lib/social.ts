@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Poll, User } from "@/db/schema";
 import { activeUsers } from "./data";
-import { addDays, cairoDate, monthBounds } from "./time";
+import { addDays, cairoDate, periodBounds, periodOf } from "./time";
 
 // ---------------- birthdays & anniversaries ----------------
 export type Celebration = {
@@ -90,11 +90,20 @@ export async function pollsFor(userId: number, limit = 20): Promise<PollView[]> 
  * requests (so nobody can ask for more than the allowance); declined ones are listed but free.
  */
 export async function earlyLeaveUsed(userId: number, day: string = cairoDate()) {
-  const { from, to } = monthBounds(day.slice(0, 7));
+  const { from, to } = periodBounds(periodOf(day));
   const db = await getDb();
   const rows = await db.select().from(schema.earlyLeaves)
     .where(and(eq(schema.earlyLeaves.userId, userId), gte(schema.earlyLeaves.workDate, from), lte(schema.earlyLeaves.workDate, to)));
   return { rows, minutes: rows.filter((r) => r.status !== "declined").reduce((a, r) => a + r.minutes, 0) };
+}
+
+/** Approved early-leave and late-arrival minutes per day, for one person's rows. */
+export function excusesOf(rows: { workDate: string; minutes: number; status: string; kind: string }[]) {
+  const ok = rows.filter((r) => r.status === "approved");
+  return {
+    early: new Map(ok.filter((r) => r.kind !== "late").map((r) => [r.workDate, r.minutes])),
+    late: new Map(ok.filter((r) => r.kind === "late").map((r) => [r.workDate, r.minutes])),
+  };
 }
 
 /** Everyone's early leave in a date range. Payroll and attendance only forgive approved time, so that's the default. */

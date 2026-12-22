@@ -8,7 +8,7 @@ import { notify } from "./notify";
 import { normalizePrefs, type Alerts } from "./prefs";
 import { sendPush } from "./push";
 import { CAIRO, prayerTimes } from "./prayer";
-import { addDays, cairoDate, cairoMinutes, cairoTime, clock12, fmtDuration, fmtMonth, isWorkingDay, shiftMonth, toT } from "./time";
+import { addDays, cairoDate, cairoMinutes, cairoTime, clock12, fmtDuration, fmtMonth, isWorkingDay, periodOf, shiftMonth, toT } from "./time";
 import { planFor, rulesFor } from "./schedule";
 import { getWeather, weatherHeadsUp } from "./weather";
 import { payrollFor } from "./payroll";
@@ -174,7 +174,7 @@ export async function runAlerts(now = new Date()) {
   const dayOfMonth = Number(today.slice(8));
   const lastDay = dayOfMonth === COVER_BY_DAY;
   if ((dayOfMonth === COVER_BY_DAY - 3 || lastDay) && minute >= 10 * 60 && minute < (lastDay ? 17 : 14) * 60 && (await once(`cover-late:${today}`))) {
-    const rows = await payrollFor(today.slice(0, 7));
+    const rows = await payrollFor(periodOf(today));
     for (const r of rows) {
       if (lastDay && r.netLate <= 0) continue; // the last-day nudge is only for people who still owe time
       await notify([r.id], r.netLate > 0

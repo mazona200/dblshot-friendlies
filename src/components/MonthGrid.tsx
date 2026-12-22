@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { DayRow } from "@/lib/data";
-import { addDays, fmtDuration, monthBounds, toT } from "@/lib/time";
+import { addDays, fmtDuration, periodBounds, toT } from "@/lib/time";
 
 type Kind = "ontime" | "late" | "home" | "leave" | "missing" | "off" | "future" | "today" | "before";
 const LEGEND: [Kind, string][] = [["ontime", "On time"], ["late", "Late"], ["home", "From home"], ["leave", "Leave"], ["missing", "No record"], ["off", "Off"]];
 
-/** The month as a calendar: one coloured square per day. Tapping a day jumps to it in the list below. */
+/** The attendance period (21st to the 20th) as a calendar: one coloured square per day. Tapping a day jumps to it in the list below. */
 export function MonthGrid({ month, days, today, joined }: { month: string; days: DayRow[]; today: string; joined: string }) {
-  const { from, to } = monthBounds(month);
+  const { from, to } = periodBounds(month);
   const byDate = new Map(days.map((d) => [d.date, d]));
   const lead = new Date(toT(from)).getUTCDay();
   const cells: { date: string; kind: Kind; title: string }[] = [];

@@ -1,10 +1,10 @@
 import { activeUsers, getSettings, lateBy, punchesInRange, punchMinutes, requestsInRange } from "./data";
 import { leaveTypeOf } from "./leave";
-import { earlyLeavesInRange } from "./social";
-import { addDays, cairoDate, countWorkingDays, isWorkingDay, monthBounds } from "./time";
+import { earlyLeavesInRange, excusesOf } from "./social";
+import { addDays, cairoDate, countWorkingDays, isWorkingDay, periodBounds } from "./time";
 import { planFor, rulesFor } from "./schedule";
 
-/** "Leek wa el 3aleek" (what you're owed and what you owe): one row per employee per month. */
+/** "Leek wa el 3aleek" (what you're owed and what you owe): one row per employee per period (21st to the 20th). */
 export type PayrollRow = {
   id: number;
   name: string;
@@ -19,6 +19,8 @@ export type PayrollRow = {
   short: number;
   /** Short time forgiven by the monthly early-leave allowance. */
   earlyLeave: number;
+  /** Late time forgiven by approved late-arrival requests (same allowance). */
+  lateExcused: number;
   lateDays: number;
   lateMin: number;
   /** Late minus overtime, and overtime minus late (each never below zero). */
@@ -47,6 +49,7 @@ export const PAYROLL_COLUMNS: { key: keyof PayrollRow; label: string; fmt: Fmt; 
   { key: "overtime", label: "Overtime", fmt: "dur", group: "time" },
   { key: "short", label: "Short", fmt: "dur", group: "time" },
   { key: "earlyLeave", label: "Early leave used", fmt: "dur", group: "time" },
+  { key: "lateExcused", label: "Late arrival used", fmt: "dur", group: "time" },
   { key: "weekendDays", label: "Days on weekend / holiday", fmt: "days", group: "time" },
   { key: "lateDays", label: "Late days", fmt: "days", group: "time" },
   { key: "lateMin", label: "Late total", fmt: "dur", group: "time" },
@@ -66,7 +69,7 @@ export const PAYROLL_COLUMNS: { key: keyof PayrollRow; label: string; fmt: Fmt; 
 
 export async function payrollFor(month: string): Promise<PayrollRow[]> {
   const s = await getSettings();
-  const { from, to } = monthBounds(month);
+  const { from, to } = periodBounds(month);
   const today = cairoDate();
   const lastCounted = to < today ? to : addDays(today, -1); // today isn't over yet
   const dayMin = s.dayHours * 60;
@@ -81,7 +84,7 @@ export async function payrollFor(month: string): Promise<PayrollRow[]> {
     const row: PayrollRow = {
       id: p.id, name: p.name, username: p.username, team: p.team,
       workingDays: countWorkingDays(from, to, false, rules),
-      present: 0, expected: 0, worked: 0, overtime: 0, short: 0, earlyLeave: 0, lateDays: 0, lateMin: 0, netLate: 0, netOvertime: 0, weekendDays: 0,
+      present: 0, expected: 0, worked: 0, overtime: 0, short: 0, earlyLeave: 0, lateExcused: 0, lateDays: 0, lateMin: 0, netLate: 0, netOvertime: 0, weekendDays: 0,
       annual: 0, casual: 0, sick: 0, wfh: 0, unpaid: 0, other: 0,
       noRecord: 0, missingOut: 0, homeDays: 0, waiting: 0,
     };
@@ -93,9 +96,13 @@ export async function payrollFor(month: string): Promise<PayrollRow[]> {
     row.present = days.size;
     row.homeDays = new Set(ps.filter((x) => x.inPlace === "home" || x.outPlace === "home").map((x) => x.workDate)).size;
     row.worked = Math.round(ps.reduce((a, x) => a + punchMinutes(x), 0));
+    const excused = excusesOf(early.filter((e) => e.userId === p.id));
     for (const d of days) {
       const first = ps.find((x) => x.workDate === d);
-      const late = first ? lateBy(first.inAt, s, p) : 0;
+      const rawLate = first ? lateBy(first.inAt, s, p) : 0;
+      const lateOff = Math.min(rawLate, excused.late.get(d) ?? 0);
+      row.lateExcused += lateOff;
+      const late = rawLate - lateOff;
       if (late > 0 && isWorkingDay(d, rules)) { row.lateDays++; row.lateMin += late; }
       if (ps.some((x) => x.workDate === d && !x.outAt) && d < today) row.missingOut++;
     }
@@ -122,7 +129,7 @@ export async function payrollFor(month: string): Promise<PayrollRow[]> {
       if (mins > target) row.overtime += mins - target;
       else {
         // Early leave they took that day covers short time, up to what they booked.
-        const booked = early.find((e) => e.userId === p.id && e.workDate === d)?.minutes ?? 0;
+        const booked = excused.early.get(d) ?? 0;
         const forgiven = Math.min(booked, target - mins);
         row.earlyLeave += forgiven;
         row.short += target - mins - forgiven;

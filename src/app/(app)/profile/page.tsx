@@ -5,9 +5,9 @@ import { requireUser, roleLabel, tracksAttendance } from "@/lib/auth";
 import { avatarUrl } from "@/lib/files";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { adjustmentsFor, balanceFor, buildDays, getSettings, punchesFor, requestsFor, usersById } from "@/lib/data";
-import { cairoDate, fmtClock, fmtDate, fmtDuration, fmtN, WEEKDAYS } from "@/lib/time";
+import { cairoDate, fmtClock, fmtDate, fmtDuration, fmtN, periodBounds, periodOf, WEEKDAYS } from "@/lib/time";
 import { summarizeMonth, hhmm } from "@/lib/attendance";
-import { earlyLeaveUsed } from "@/lib/social";
+import { earlyLeaveUsed, excusesOf } from "@/lib/social";
 import { NORMAL, scheduleOf } from "@/lib/schedule";
 import { BirthdayForm } from "@/components/Social";
 import { PhoneForm } from "@/components/Extras";
@@ -17,17 +17,17 @@ import { fmtMonth } from "@/lib/time";
 export default async function ProfilePage() {
   const u = await requireUser();
   const today = cairoDate();
-  const month = today.slice(0, 7);
+  const month = periodOf(today);
   const tracks = tracksAttendance(u);
   const [people, s, reqs, adj, punches, early] = await Promise.all([
     usersById(), getSettings(), requestsFor(u.id), adjustmentsFor(u.id),
-    tracks ? punchesFor(u.id, `${month}-01`, today) : Promise.resolve([]),
+    tracks ? punchesFor(u.id, periodBounds(month).from, today) : Promise.resolve([]),
     earlyLeaveUsed(u.id, today),
   ]);
   const manager = u.managerId ? people.get(u.managerId) : null;
   const bal = balanceFor(u, reqs, s, adj, Number(today.slice(0, 4)));
   const m = tracks
-    ? summarizeMonth(buildDays(month, punches, reqs, s, u), s, today, cairoDate(u.createdAt), new Map(early.rows.filter((r) => r.status === "approved").map((r) => [r.workDate, r.minutes])))
+    ? summarizeMonth(buildDays(month, punches, reqs, s, u, excusesOf(early.rows).late), s, today, cairoDate(u.createdAt), excusesOf(early.rows).early)
     : null;
   const week = scheduleOf(u);
   const workdays = [0, 1, 2, 3, 4, 5, 6].filter((d) => !s.weekend.includes(d));
