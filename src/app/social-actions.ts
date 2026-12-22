@@ -47,7 +47,7 @@ export async function sendKudos(_: ActionState, fd: FormData): Promise<ActionSta
   if (!them) return fail("That person isn't on the team any more.");
   const db = await getDb();
   await db.insert(schema.kudos).values({ fromId: u.id, toId: to, emoji, message });
-  await notify([to], { title: `${emoji} Kudos from ${u.name.split(" ")[0]}`, body: message.slice(0, 140), href: "/announcements#kudos", tone: "good" });
+  await notify([to], { title: `${emoji} Kudos from ${u.name.split(" ")[0]}`, body: message.slice(0, 140), href: "/?tab=team", tone: "good" });
   return done(`Kudos sent to ${them.name.split(" ")[0]}.`);
 }
 
@@ -76,7 +76,7 @@ export async function createPoll(_: ActionState, fd: FormData): Promise<ActionSt
   await db.insert(schema.polls).values({ authorId: u.id, question, options, closesOn: closesOn || null });
   if (fd.get("notify") === "on") {
     const everyone = (await activeUsers()).map((p) => p.id).filter((id) => id !== u.id);
-    await notify(everyone, { title: `🗳️ ${u.name.split(" ")[0]} asks: ${question}`, body: options.join(" · ").slice(0, 140), href: "/announcements#polls", tone: "action" });
+    await notify(everyone, { title: `🗳️ ${u.name.split(" ")[0]} asks: ${question}`, body: options.join(" · ").slice(0, 140), href: "/?tab=team", tone: "action" });
   }
   return done("Poll posted.");
 }

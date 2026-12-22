@@ -32,7 +32,7 @@ import { breakroomSummary } from "@/lib/fun";
 import { celebrationsFrom, earlyLeaveUsed, excusesOf, pollsFor, recentKudos } from "@/lib/social";
 import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
-import { KudosForm, PollBox } from "@/components/Social";
+import { KudosForm, KudosRemove, PollBox, PollComposer } from "@/components/Social";
 import { leaveForecast } from "@/lib/forecast";
 import { AWARDS, latestAwards, moodEmoji, moodMessage, moodToday, quoteOfDay, recentQuotes, sentQuoteToday, wishesFor, type AwardKind } from "@/lib/extras";
 import { MoodPicker, QuoteForm, QuoteRemove, QuoteVote, WishForm } from "@/components/Extras";
@@ -437,25 +437,28 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           {!u.birthday ? <p className="hint">Add your birthday on <Link prefetch={false} href="/profile">your profile</Link> so the team can celebrate with you.</p> : null}
         </div>
         ) : null,
-        polls: openPolls.length ? (
+        polls: (
         <div className="card block a-polls">
-          <div className="block-head"><h2>Polls</h2><Link prefetch={false} href="/announcements#polls" className="muted">All polls →</Link></div>
+          <div className="block-head"><h2>Polls</h2></div>
           {openPolls.map((p) => (
             <PollBox key={p.id} p={{ id: p.id, question: p.question, options: p.options, counts: p.counts, total: p.total, mine: p.mine, open: p.open, closed: p.closed,
               closesLabel: p.closesOn ? `closes ${fmtDate(p.closesOn, { year: undefined })}` : null, byLine: `Asked by ${firstName(p.authorId)}`,
               canManage: p.authorId === u.id || u.isAdmin || u.isHr || u.isCeo }} />
           ))}
+          {openPolls.length ? null : <p className="muted">No open polls right now.</p>}
+          <details className="kudos-more"><summary className="btn">Ask the team</summary><PollComposer /></details>
         </div>
-        ) : null,
+        ),
         kudos: (
         <div className="card block a-kudos">
-          <div className="block-head"><h2>Kudos</h2><Link prefetch={false} href="/announcements#kudos" className="muted">Kudos wall →</Link></div>
+          <div className="block-head"><h2>Kudos</h2></div>
           {kudos.length ? (
             <ul className="kudos-list">
               {kudos.map((k) => (
                 <li key={k.id}>
                   <span className="kudos-emoji" aria-hidden="true">{k.emoji}</span>
-                  <span><b>{firstName(k.fromId)}</b> → <b>{firstName(k.toId)}</b><small>{k.message}</small></span>
+                  <span><span><b>{firstName(k.fromId)}</b> → <b>{firstName(k.toId)}</b></span><small>{k.message}</small></span>
+                  {k.fromId === u.id || u.isAdmin || u.isHr || u.isCeo ? <KudosRemove id={k.id} /> : null}
                 </li>
               ))}
             </ul>

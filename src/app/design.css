@@ -649,7 +649,8 @@ img.initials.photo { object-fit: cover; padding: 0; background: var(--surface-2)
 /* ---- kudos ---- */
 .kudos-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .kudos-list li { display: flex; gap: 10px; align-items: flex-start; }
-.kudos-list li > span:last-child { display: grid; min-width: 0; }
+.kudos-list li > span:nth-child(2) { display: grid; min-width: 0; flex: 1; }
+.kudos-list li > form { flex: none; }
 .kudos-list small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kudos-emoji { font-size: 1.3rem; line-height: 1.2; flex: none; }
 .kudos-emoji.big { font-size: 2rem; }

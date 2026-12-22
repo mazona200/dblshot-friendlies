@@ -45,8 +45,8 @@ export function KudosRemove({ id }: { id: number }) {
 /** Start a quick team vote. */
 export function PollComposer() {
   return (
-    <ActionForm action={createPoll} className="card block poll-compose" resetOnOk>
-      <h2>Ask the team</h2>
+    <ActionForm action={createPoll} className="stack poll-compose" resetOnOk>
+      <h3>Ask the team</h3>
       <label className="field"><span>Question</span><input type="text" name="question" required maxLength={160} placeholder="e.g. Where should we order lunch on Thursday?" /></label>
       <label className="field"><span>Options <span className="opt">(one per line, 2 to 8)</span></span><textarea name="options" required rows={4} placeholder={"Koshary\nPizza\nSushi"} /></label>
       <div className="grid2">
