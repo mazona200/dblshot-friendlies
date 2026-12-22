@@ -30,7 +30,7 @@ import { getCeo, getSettings, openPunch, placeFor as gpsPlace, rangeCheck, wfhAp
 import { clientIp, onOfficeNetwork } from "@/lib/ip";
 import { newKioskKey, newKioskSecret, verifyQrToken } from "@/lib/qr";
 import { cairoTime } from "@/lib/time";
-import { LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
+import { CASUAL_IN_A_ROW, CASUAL_ROW_ERROR, casualRun, LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
 import { parsePlan, planFor, rulesFor, type WeekSchedule } from "@/lib/schedule";
 import { normalizePrefs } from "@/lib/prefs";
 import { isWorkingDay as isWorkingDayISO } from "@/lib/time";
@@ -319,6 +319,19 @@ export async function submitRequest(_: ActionState, fd: FormData): Promise<Actio
     )
     .limit(1);
   if (overlap.length) return fail("You already have a request covering some of these dates.");
+  if (type === "casual") {
+    const others = await db
+      .select({ startDate: schema.leaveRequests.startDate, endDate: schema.leaveRequests.endDate, half: schema.leaveRequests.half })
+      .from(schema.leaveRequests)
+      .where(and(
+        eq(schema.leaveRequests.userId, u.id),
+        eq(schema.leaveRequests.type, "casual"),
+        inArray(schema.leaveRequests.status, ["pending_manager", "pending_ceo", "approved"]),
+        lte(schema.leaveRequests.startDate, addDaysISO(end, 14)),
+        gte(schema.leaveRequests.endDate, addDaysISO(start, -14)),
+      ));
+    if (casualRun({ startDate: start, endDate: end, half }, others, rulesFor(s, u)) > CASUAL_IN_A_ROW) return fail(CASUAL_ROW_ERROR);
+  }
 
   const ceo = await getCeo();
   let status = "pending_ceo";

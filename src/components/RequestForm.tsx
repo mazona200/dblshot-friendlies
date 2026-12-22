@@ -3,7 +3,7 @@
 import { useToastAction } from "./toast";
 import { useEffect, useMemo, useState } from "react";
 import { submitRequest } from "@/app/actions";
-import { LEAVE_TYPES, type LeaveType } from "@/lib/leave";
+import { CASUAL_IN_A_ROW, CASUAL_ROW_ERROR, LEAVE_TYPES, type LeaveType } from "@/lib/leave";
 import { addDays, countWorkingDays, fmtN, fmtRange, isISO, isWorkingDay, WEEKDAYS, type DayRules } from "@/lib/time";
 import { Submit } from "./forms";
 import { DocField } from "./DocUpload";
@@ -60,6 +60,7 @@ function Fields({ rules, typeSubs, annualLeft, casualLeft, initialType, error }:
   const single = start === end;
   const valid = isISO(start) && isISO(end) && end >= start;
   const days = valid ? countWorkingDays(start, end, half && single, rules) : 0;
+  const tooLong = type === "casual" && days > CASUAL_IN_A_ROW;
   const weekendNames = [...rules.weekend].sort().map((i) => WEEKDAYS[i]).join(" & ");
 
   return (
@@ -104,8 +105,10 @@ function Fields({ rules, typeSubs, annualLeft, casualLeft, initialType, error }:
           <strong>{!valid ? "Pick your dates" : days === 0 ? "No working days" : days === 0.5 ? "Half a working day" : `${fmtN(days)} working ${days === 1 ? "day" : "days"}`}</strong>
           {valid ? <span className="muted">{fmtRange(start, end)}</span> : null}
           {valid && days > 0 && (type === "annual" || type === "casual") ? (
-            <span className="sub" style={{ color: annualLeft - days < 0 || (type === "casual" && days > casualLeft) ? "var(--bad)" : "var(--fg)", fontWeight: 600 }}>
-              {annualLeft - days < 0
+            <span className="sub" style={{ color: tooLong || annualLeft - days < 0 || (type === "casual" && days > casualLeft) ? "var(--bad)" : "var(--fg)", fontWeight: 600 }}>
+              {tooLong
+                ? CASUAL_ROW_ERROR
+                : annualLeft - days < 0
                 ? `That's ${fmtN(days - annualLeft)} more than you have left. HR will follow up on the extra.`
                 : type === "casual" && days > casualLeft
                   ? `You have ${fmtN(casualLeft)} casual ${casualLeft === 1 ? "day" : "days"} left. Consider annual leave instead.`
@@ -115,7 +118,7 @@ function Fields({ rules, typeSubs, annualLeft, casualLeft, initialType, error }:
           <span className="sub">{weekendNames ? `${weekendNames} and public holidays` : "Public holidays"} are not counted.</span>
         </div>
         {error ? <p className="msg bad" role="alert">{error}</p> : null}
-        <Submit pendingText="Sending…" disabled={!valid || days === 0}>Send request <span className="arr" aria-hidden="true">→</span></Submit>
+        <Submit pendingText="Sending…" disabled={!valid || days === 0 || tooLong}>Send request <span className="arr" aria-hidden="true">→</span></Submit>
         </div>
       </div>
   );
