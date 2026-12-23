@@ -976,3 +976,67 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 .desk-edit[open] { display: grid; gap: 12px; }
 .desk-back { border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .desk-edit form { margin-top: 12px; }
+
+/* Customize: a side panel on desktop (the page stays visible and changes live), a bottom sheet on phones */
+dialog.sheet.cz { overflow: hidden; }
+dialog.sheet.cz::backdrop { background: rgba(20, 26, 46, .16); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.cz-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cz-top { flex: none; padding: 20px 22px 0; }
+.cz-top h2 { font-size: 1.35rem; margin: 0 44px 8px 0; }
+.cz-top .reads-tabs { justify-content: flex-start; gap: 24px; }
+.cz-top .reads-tabs small { color: var(--muted); font-weight: 600; margin-inline-start: 4px; }
+.cz-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px 26px; display: grid; gap: 24px; align-content: start; position: relative; }
+.cz-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px calc(12px + var(--safe-b, 0px)); border-top: 1px solid var(--line); }
+.cz-foot .muted { font-size: .8rem; }
+.cz-foot .btn { min-height: 40px; }
+.cz-foot .btn.ok { min-width: 92px; }
+.cz-row { display: grid; gap: 10px; min-width: 0; }
+.cz-name { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; font-weight: 700; color: var(--fg); }
+.cz-name b { font-weight: 500; color: var(--muted); }
+.cz-choices { display: grid; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); }
+.cz-choices button { min-height: 40px; padding: 4px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: .9rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.cz-choices button[aria-checked="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 2px var(--gold); }
+.cz-choices[data-sample] button[data-v="sm"] { font-size: .8rem; }
+.cz-choices[data-sample] button[data-v="md"] { font-size: .98rem; }
+.cz-choices[data-sample] button[data-v="lg"] { font-size: 1.18rem; }
+.cz-choices[data-sample] button[data-v="xl"] { font-size: 1.4rem; }
+.cz-tiles { display: grid; gap: 10px; }
+.cz-tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cz-tiles.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cz-tiles button { display: grid; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.cz-tiles button[aria-checked="true"] { color: var(--fg); }
+.cz-screen, .cz-bg-prev { border-radius: 12px; border: 1px solid var(--line); transition: box-shadow .2s; }
+.cz-tiles button[aria-checked="true"] > span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--gold); }
+.cz-bg-prev { height: 56px; background-color: var(--bg); }
+.cz-screen { height: 68px; padding: 10px; display: grid; gap: 5px; align-content: start; background: #F3F4EF; }
+.cz-screen i { height: 7px; border-radius: 4px; background: #D5D8DF; }
+.cz-screen i:first-child { width: 55%; background: var(--gold); }
+.cz-screen i:last-child { height: 16px; background: #fff; }
+.cz-screen[data-screen="dark"] { background: #0F1424; }
+.cz-screen[data-screen="dark"] i:not(:first-child) { background: #2A3350; }
+.cz-screen[data-screen="auto"] { background: linear-gradient(115deg, #F3F4EF 50%, #0F1424 50%); }
+.cz-screen[data-screen="auto"] i:not(:first-child) { background: linear-gradient(90deg, #D5D8DF 50%, #2A3350 50%); }
+.cz-colours { display: flex; justify-content: space-between; padding: 4px; }
+.cz-colours button { width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; background: var(--sw); cursor: pointer; transition: box-shadow .2s; }
+.cz-colours button[aria-checked="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--sw); }
+.cz-list { list-style: none; margin: -14px 0 0; padding: 0; display: grid; gap: 6px; position: relative; }
+.cz-list.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.cz-list.dragging > li:not(.held) { transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+.cz-divider { padding: 14px 0 4px; }
+.cz-card { display: flex; align-items: stretch; border-radius: 12px; background: var(--surface-2); }
+.cz-card.held { z-index: 2; position: relative; background: var(--surface); box-shadow: 0 0 0 2px var(--gold), 0 14px 30px -12px rgba(20, 26, 46, .45); }
+.cz-grip { flex: none; width: 44px; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; display: grid; place-items: center; border-radius: 12px; }
+.cz-card.held .cz-grip { cursor: grabbing; }
+.cz-card label { flex: 1; min-width: 0; min-height: 48px; padding: 6px 12px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; font-size: .95rem; cursor: pointer; }
+.cz-card.off label > span { color: var(--muted); }
+.cz-switch { appearance: none; -webkit-appearance: none; flex: none; width: 42px; height: 26px; margin: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--fg) 22%, transparent); position: relative; cursor: pointer; transition: background .2s; }
+.cz-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+.cz-switch:checked { background: var(--gold); }
+.cz-switch:checked::after { transform: translateX(16px); }
+@media (min-width: 761px) {
+  dialog.sheet.cz { margin: 12px 12px 12px auto; width: 420px; height: calc(100dvh - 24px); max-height: none; }
+  dialog.sheet.cz[open] { animation: czIn .32s cubic-bezier(.16, 1, .3, 1); }
+}
+@media (max-width: 760px) { dialog.sheet.cz { height: 88dvh; padding-bottom: 0; } dialog.sheet.cz .cz-panel { height: calc(100% - 14px); } }
+@keyframes czIn { from { transform: translateX(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet.cz[open] { animation: none; } .cz-list.dragging > li:not(.held), .cz-switch::after { transition: none; } }
