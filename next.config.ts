@@ -15,9 +15,18 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: { "/*": ["./node_modules/@electric-sql/pglite/**/*", "./.data/**/*", "./mobile/**/*"] },
   // The home-screen icon route reads the logo from disk.
   outputFileTracingIncludes: { "/api/letter/[id]": ["./public/brand/word-navy.png"], "/app-icon/[size]": ["./public/brand/mark-512.png"], "/app-icon/feature": ["./public/brand/mark-512.png", "./public/brand/word-white.png"] },
-  // Serve the Android app file so phones recognise and install it.
   async headers() {
     return [{
+      // Other websites can't show the app inside their own page (a trick to make people click Approve without knowing).
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    }, {
+      // Serve the Android app file so phones recognise and install it.
       source: "/downloads/:file*.apk",
       headers: [
         { key: "Content-Type", value: "application/vnd.android.package-archive" },

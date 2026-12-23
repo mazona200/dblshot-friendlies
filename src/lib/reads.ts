@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+
 /**
  * Daily reads on the News page: the newest marketing, software and design headlines from public RSS feeds.
  * Only the headline, the article's own preview photo and a link to the original are shown.
@@ -80,22 +82,23 @@ export function pickReads(lists: Item[][], now: number, count = 5): Item[] {
   return [...firsts, ...rest].slice(0, count).sort(newest);
 }
 
+/** An article's preview photo and word count. Only this small answer is cached: some pages are over the 2 MB cache limit. */
+const peek = unstable_cache(async (link: string): Promise<{ image: string | null; words: number }> => {
+  const res = await fetch(link, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(5000) });
+  if (res.status >= 500) throw new Error(`${res.status} from ${link}`); // not cached, so it's tried again
+  if (!res.ok) return { image: null, words: 0 };
+  const html = await res.text();
+  const meta = html.match(/<meta\b[^>]*>/gi)?.find((m) => /["']og:image["']/i.test(m))?.match(/content=(["'])(.*?)\1/i)?.[2];
+  const src = meta ? decode(meta) : "";
+  return { image: /^https:\/\//.test(src) ? src : null, words: wordsIn((html.match(/<p[\s>][\s\S]*?<\/p>/gi) ?? []).join(" ")) };
+}, ["read-details"], { revalidate: 86_400 });
+
 /** The photo the article shares with link previews, and how long it takes to read (about 220 words a minute). */
 async function details(item: Item, topic: Topic): Promise<Read> {
   const { words, ...rest } = item;
-  let image: string | null = null;
-  let count = words;
-  try {
-    const res = await fetch(item.link, { headers: UA, next: { revalidate: 86_400 }, signal: AbortSignal.timeout(5000) });
-    if (res.ok) {
-      const html = await res.text();
-      const meta = html.match(/<meta\b[^>]*>/gi)?.find((m) => /["']og:image["']/i.test(m))?.match(/content=(["'])(.*?)\1/i)?.[2];
-      const src = meta ? decode(meta) : "";
-      if (/^https:\/\//.test(src)) image = src;
-      if (!count) count = wordsIn((html.match(/<p[\s>][\s\S]*?<\/p>/gi) ?? []).join(" "));
-    }
-  } catch { /* no photo: the card shows a plain cover */ }
-  return { ...rest, topic, image, minutes: count >= 80 ? Math.max(1, Math.round(count / 220)) : null };
+  const page = await peek(item.link).catch(() => ({ image: null, words: 0 })); // no photo: the card shows a plain cover
+  const count = words || page.words;
+  return { ...rest, topic, image: page.image, minutes: count >= 80 ? Math.max(1, Math.round(count / 220)) : null };
 }
 
 export async function dailyReads(): Promise<Read[]> {
