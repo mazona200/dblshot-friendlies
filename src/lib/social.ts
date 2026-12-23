@@ -1,9 +1,9 @@
-// Team life: birthdays and work anniversaries, kudos, polls and the monthly early-leave allowance.
-import { and, asc, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
+// Team life: birthdays and work anniversaries, and the monthly early-leave allowance.
+import { and, asc, eq, gte, lte, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { Poll, User } from "@/db/schema";
+import type { User } from "@/db/schema";
 import { activeUsers } from "./data";
-import { addDays, cairoDate, periodBounds, periodOf } from "./time";
+import { cairoDate, periodBounds, periodOf } from "./time";
 
 // ---------------- birthdays & anniversaries ----------------
 export type Celebration = {
@@ -47,41 +47,6 @@ export function celebrationsFrom(people: User[], today: string = cairoDate(), ah
 
 export async function celebrations(ahead = 14) {
   return celebrationsFrom((await activeUsers()).filter((u) => u.approved), cairoDate(), ahead);
-}
-
-// ---------------- kudos ----------------
-export const KUDOS_EMOJI = ["🙌", "🎉", "💪", "🚀", "❤️", "🧠", "☕", "🏆"] as const;
-
-export async function recentKudos(limit = 30) {
-  const db = await getDb();
-  return db.select().from(schema.kudos).orderBy(desc(schema.kudos.createdAt)).limit(limit);
-}
-
-// ---------------- polls ----------------
-export type PollView = Poll & { counts: number[]; total: number; mine: number | null; open: boolean; voters: number[][] };
-
-/** Polls with their vote counts and the viewer's own vote. Open polls first, then the latest. */
-export async function pollsFor(userId: number, limit = 20): Promise<PollView[]> {
-  const db = await getDb();
-  const polls = await db.select().from(schema.polls).orderBy(desc(schema.polls.createdAt)).limit(limit);
-  if (!polls.length) return [];
-  const votes = await db.select().from(schema.pollVotes).where(inArray(schema.pollVotes.pollId, polls.map((p) => p.id)));
-  const today = cairoDate();
-  return polls
-    .map((p) => {
-      const mine = votes.filter((v) => v.pollId === p.id);
-      const counts = p.options.map((_, i) => mine.filter((v) => v.option === i).length);
-      const voters = p.options.map((_, i) => mine.filter((v) => v.option === i).map((v) => v.userId));
-      return {
-        ...p,
-        counts,
-        voters,
-        total: mine.length,
-        mine: mine.find((v) => v.userId === userId)?.option ?? null,
-        open: !p.closed && (!p.closesOn || p.closesOn >= today),
-      };
-    })
-    .sort((a, b) => Number(b.open) - Number(a.open));
 }
 
 // ---------------- early leave ----------------

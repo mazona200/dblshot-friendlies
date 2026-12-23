@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { tracksAttendance } from "./auth";
 import { getSettings, lateBy } from "./data";
-import { addDays, cairoMinutes, cairoStamp, periodBounds, periodOf, shiftMonth } from "./time";
+import { cairoMinutes, periodBounds, periodOf, shiftMonth } from "./time";
 import type { AwardKind } from "./extras-shared";
 export * from "./extras-shared";
 
@@ -78,7 +78,7 @@ const fmtClockMin = (m: number) => {
 };
 const fmtMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${Math.round(m % 60)}m` : `${Math.round(m)}m`);
 
-/** Works out the winners of a period (21st to 20th, named by the month it ends in) from punches and kudos. Needs at least 5 office days for the arrival awards. */
+/** Works out the winners of a period (21st to 20th, named by the month it ends in) from punches. Needs at least 5 office days for the arrival awards. */
 export async function computeAwards(month: string, people: User[]) {
   const db = await getDb();
   const s = await getSettings();
@@ -123,12 +123,5 @@ export async function computeAwards(month: string, people: User[]) {
   if (owl) out.push({ kind: "night-owl", userId: owl.u.id, detail: `Left around ${fmtClockMin(owl.avgOut!)} on average` });
   const better = stats.filter((x) => x.latePrev - x.late >= 30).sort((a, b) => (b.latePrev - b.late) - (a.latePrev - a.late))[0];
   if (better) out.push({ kind: "improved", userId: better.u.id, detail: `${fmtMins(better.latePrev - better.late)} less late than the month before` });
-
-  const kudos = await db.select({ toId: schema.kudos.toId }).from(schema.kudos)
-    .where(and(gte(schema.kudos.createdAt, cairoStamp(from, "00:00")), lt(schema.kudos.createdAt, cairoStamp(addDays(to, 1), "00:00"))));
-  const counts = new Map<number, number>();
-  for (const k of kudos) if (people.some((p) => p.id === k.toId && p.active)) counts.set(k.toId, (counts.get(k.toId) ?? 0) + 1);
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (top) out.push({ kind: "kudos", userId: top[0], detail: `${top[1]} kudos received` });
   return out;
 }

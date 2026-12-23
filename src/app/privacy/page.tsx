@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           <li><b>Notifications:</b> if you turn them on, a device token used to send you notifications.</li>
           <li><b>Mobile number (optional):</b> if you add it, it is shown to teammates in the team directory so they can call or WhatsApp you.</li>
           <li><b>Mood check-in (optional):</b> the emoji you pick each day. HR and the CEO see each person&rsquo;s answer; everyone else sees only the team average.</li>
-          <li><b>Team fun:</b> quotes you add or vote for, birthday wishes you send, and monthly awards worked out from attendance and kudos.</li>
+          <li><b>Team fun:</b> quotes you add or vote for, birthday wishes you send, and monthly awards worked out from attendance.</li>
           <li><b>Break room:</b> game scores and office-hunt points.</li>
           <li><b>Preferences:</b> your chosen theme and home layout.</li>
         </ul>

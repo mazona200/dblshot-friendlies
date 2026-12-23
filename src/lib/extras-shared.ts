@@ -26,7 +26,7 @@ const MOOD_MESSAGES: Record<number, string[]> = {
     "🙂 حلو! خلي اليوم ده يكمل كده.",
     "🙂 مزاج حلو؟ وزّع منه شوية على الفريق.",
     "🙂 جميل. يوم حلو عليك إن شاء الله.",
-    "🙂 كده تمام. ابعت kudos لحد ساعدك قريب.",
+    "🙂 كده تمام. اشكر حد ساعدك قريب.",
     "🙂 الطاقة دي هي اللي محتاجينها.",
   ],
   4: [
@@ -50,6 +50,7 @@ export const WISH_EMOJI = ["🎂", "🎉", "🥳", "🎈", "🎁", "❤️"];
 
 export const AWARDS = {
   "early-bird": { emoji: "🐦", title: "Early Bird of the Month" },
+  // No longer given out (kudos were removed); kept so past winners still show.
   kudos: { emoji: "👑", title: "Kudos Royalty" },
   improved: { emoji: "📈", title: "Most Improved" },
   "night-owl": { emoji: "🦉", title: "Night Owl" },

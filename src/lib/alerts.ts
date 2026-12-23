@@ -84,7 +84,7 @@ export async function runAlerts(now = new Date()) {
       const first = c.user.name.split(" ")[0];
       const what = c.kind === "birthday" ? `🎂 It's ${first}'s birthday today` : `🎉 ${first} has been at Dblshot for ${c.years} ${c.years === 1 ? "year" : "years"} today`;
       const ids = people.filter((p) => p.alerts.team && p.u.id !== c.user.id).map((p) => p.u.id);
-      await sendPush(ids, { title: what, body: c.kind === "birthday" ? "Leave a wish on their birthday wall 🎈" : "Say congrats, or send them kudos.", href: "/?tab=team", tag: "party" });
+      await sendPush(ids, { title: what, body: c.kind === "birthday" ? "Leave a wish on their birthday wall 🎈" : "Say congrats when you see them.", href: "/?tab=team", tag: "party" });
       await notify([c.user.id], c.kind === "birthday"
         ? { title: "🎂 Happy birthday!", body: "From everyone at Dblshot. Your birthday wall fills up with wishes today.", href: "/?tab=team", tone: "good" }
         : { title: `🎉 Happy ${c.years}-year anniversary!`, body: "Thank you for everything you do at Dblshot.", href: "/", tone: "good" });

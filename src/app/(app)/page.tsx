@@ -29,10 +29,9 @@ import { isTabId } from "@/lib/homeTabs";
 import { cookies } from "next/headers";
 import { CustomizeButton } from "@/components/Customize";
 import { breakroomSummary } from "@/lib/fun";
-import { celebrationsFrom, earlyLeaveUsed, excusesOf, pollsFor, recentKudos } from "@/lib/social";
+import { celebrationsFrom, earlyLeaveUsed, excusesOf } from "@/lib/social";
 import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
-import { KudosForm, KudosRemove, PollBox, PollComposer } from "@/components/Social";
 import { leaveForecast } from "@/lib/forecast";
 import { AWARDS, latestAwards, moodEmoji, moodMessage, moodToday, recentQuotes, wishesFor, type AwardKind } from "@/lib/extras";
 import { dailyQuote } from "@/lib/daily-quotes";
@@ -51,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const year = today.slice(0, 4);
   const weekStart = addDays(today, -new Date(toT(today)).getUTCDay());
   const weekEnd = addDays(weekStart, 6);
-  const [mine, weekPunches, open, upcoming, people, fun, team, todayPunches, adj, news, early, kudos, polls] = await Promise.all([
+  const [mine, weekPunches, open, upcoming, people, fun, team, todayPunches, adj, news, early] = await Promise.all([
     requestsFor(u.id),
     punchesFor(u.id, weekStart, weekEnd),
     openPunch(u.id),
@@ -63,8 +62,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     adjustmentsFor(u.id),
     recentAnnouncements(6),
     earlyLeaveUsed(u.id, today),
-    recentKudos(4),
-    pollsFor(u.id, 6),
   ]);
   // Late time this month, and how much overtime has made up for it so far (the 20th is the last day to make it up).
   const period = periodOf(today);
@@ -86,7 +83,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const qod = dailyQuote(today);
   const canRemoveQuote = (q: { authorId: number | null; saidById: number | null }) => q.authorId === u.id || q.saidById === u.id || u.isAdmin || u.isHr;
   const seesMoods = u.isHr || u.isCeo;
-  const openPolls = polls.filter((p) => p.open).slice(0, 2);
   const firstName = (id: number | null) => (id ? people.get(id)?.name.split(" ")[0] ?? "Someone" : "Someone");
 
   const tracks = tracksAttendance(u);
@@ -364,7 +360,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
             <figcaption>— {qod.by}</figcaption>
           </figure>
           {quotes.length ? (
-            <details className="kudos-more"><summary className="btn">😂 Heard in the office ({quotes.length})</summary>
+            <details className="more-form"><summary className="btn">😂 Heard in the office ({quotes.length})</summary>
               <ul className="quote-list">
                 {quotes.map((q) => (
                   <li key={q.id}><span dir="auto">“{q.text}” <small>— {q.saidById ? people.get(q.saidById)?.name.split(" ")[0] ?? "Someone" : "Someone"}</small></span><span className="qod-actions"><QuoteVote id={q.id} votes={q.votes} mine={q.mine} />{canRemoveQuote(q) ? <QuoteRemove id={q.id} /> : null}</span></li>
@@ -372,7 +368,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
               </ul>
             </details>
           ) : null}
-          <details className="kudos-more"><summary className="btn">Add an office quote</summary>
+          <details className="more-form"><summary className="btn">Add an office quote</summary>
             <QuoteForm people={team.map((p) => ({ id: p.id, name: p.name }))} />
           </details>
         </div>
@@ -430,37 +426,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           {!u.birthday ? <p className="hint">Add your birthday on <Link prefetch={false} href="/profile">your profile</Link> so the team can celebrate with you.</p> : null}
         </div>
         ) : null,
-        polls: (
-        <div className="card block a-polls">
-          <div className="block-head"><h2>Polls</h2></div>
-          {openPolls.map((p) => (
-            <PollBox key={p.id} p={{ id: p.id, question: p.question, options: p.options, counts: p.counts, total: p.total, mine: p.mine, open: p.open, closed: p.closed,
-              closesLabel: p.closesOn ? `closes ${fmtDate(p.closesOn, { year: undefined })}` : null, byLine: `Asked by ${firstName(p.authorId)}`,
-              canManage: p.authorId === u.id || u.isAdmin || u.isHr || u.isCeo }} />
-          ))}
-          {openPolls.length ? null : <p className="muted">No open polls right now.</p>}
-          <details className="kudos-more"><summary className="btn">Ask the team</summary><PollComposer /></details>
-        </div>
-        ),
-        kudos: (
-        <div className="card block a-kudos">
-          <div className="block-head"><h2>Kudos</h2></div>
-          {kudos.length ? (
-            <ul className="kudos-list">
-              {kudos.map((k) => (
-                <li key={k.id}>
-                  <span className="kudos-emoji" aria-hidden="true">{k.emoji}</span>
-                  <span><span><b>{firstName(k.fromId)}</b> → <b>{firstName(k.toId)}</b></span><small>{k.message}</small></span>
-                  {k.fromId === u.id || u.isAdmin || u.isHr || u.isCeo ? <KudosRemove id={k.id} /> : null}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted">No kudos yet. Be the first to thank someone.</p>}
-          <details className="kudos-more"><summary className="btn">Send kudos</summary>
-            <KudosForm compact people={team.filter((p) => p.id !== u.id).map((p) => ({ id: p.id, name: p.name }))} />
-          </details>
-        </div>
-        ),
         holidays: holidaysAhead.length ? (
         <div className="card block a-hols">
             <div className="block-head"><h2>Coming holidays</h2><span className="label">Not counted as leave</span></div>
