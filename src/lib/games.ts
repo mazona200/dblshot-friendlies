@@ -6,6 +6,12 @@ export const GAMES = {
   scramble: { name: "Word scramble", emoji: "🔤", blurb: "Unscramble agency words before time runs out.",     time: "60 sec", color: "#2B8C78" },
   maths:    { name: "Quick maths",   emoji: "➗", blurb: "Answer as many sums as you can in 60 seconds.",     time: "60 sec", color: "#D0533F" },
   pattern:  { name: "Pattern",       emoji: "🟨", blurb: "Watch the tiles light up, then repeat the pattern.", time: "~1 min", color: "#7A5BA6" },
+  merge:    { name: "2048",          emoji: "🔢", blurb: "Slide the tiles. Equal numbers join and double.",   time: "2-5 min", color: "#C77700" },
+  snake:    { name: "Snake",         emoji: "🐍", blurb: "Collect the coffees and don't bite yourself.",      time: "~1 min", color: "#3E8E41" },
+  tower:    { name: "Tower",         emoji: "🏗️", blurb: "Drop each floor on the last one. How high can you go?", time: "~1 min", color: "#3B6FD4" },
+  rush:     { name: "Coffee rush",   emoji: "☕", blurb: "Grab the coffees. Don't open the emails!",          time: "30 sec", color: "#8A5A3C" },
+  shade:    { name: "Odd shade",     emoji: "🎨", blurb: "Spot the tile with a slightly different colour.",   time: "45 sec", color: "#C2447E" },
+  clash:    { name: "Colour clash",  emoji: "🚦", blurb: "Tap the colour of the letters, not the word.",      time: "45 sec", color: "#17869B" },
 } as const;
 export type GameId = keyof typeof GAMES;
 export const GAME_IDS = Object.keys(GAMES) as GameId[];
@@ -57,8 +63,45 @@ export function scoreGame(game: GameId, m: Metrics): { score: number; points: nu
       if (!(level >= 0 && level <= 40)) return null;
       return { score: level * 100, points: clamp(Math.round(level * 1.5), 2, 15), label: `Level ${level}` };
     }
+    case "merge": {
+      const score = n("score"), tile = n("tile"), p = Math.log2(tile);
+      // At least the joins this tile needs, at most a full board of tiles this size.
+      if (!(Number.isInteger(p) && p >= 2 && p <= 17 && score % 4 === 0 && score >= (p - 2) * tile && score <= 16 * (p - 1) * tile)) return null;
+      return { score, points: clamp((p - 6) * 3, 2, 15), label: `${score} · top tile ${tile}` };
+    }
+    case "snake": {
+      const eaten = n("eaten");
+      if (!(Number.isInteger(eaten) && eaten >= 0 && eaten <= 166)) return null;
+      return { score: eaten, points: clamp(2 + Math.round(eaten * 0.6), 2, 15), label: count(eaten, "coffee") };
+    }
+    case "tower": {
+      const floors = n("floors");
+      if (!(Number.isInteger(floors) && floors >= 0 && floors <= 300)) return null;
+      return { score: floors, points: clamp(Math.round(floors * 0.7), 2, 15), label: count(floors, "floor") };
+    }
+    case "rush": {
+      const cups = n("cups"), mails = n("mails");
+      if (!(cups >= 0 && cups <= 75 && mails >= 0 && mails <= 75)) return null;
+      const score = Math.max(0, cups - mails * 2);
+      return { score, points: clamp(Math.round(score / 3), 2, 15), label: `${count(cups, "coffee")} · ${count(mails, "email")}` };
+    }
+    case "shade": {
+      const found = n("found"), wrong = n("wrong");
+      if (!(found >= 0 && found <= 120 && wrong >= 0 && wrong <= 400)) return null;
+      const score = Math.max(0, found - wrong);
+      return { score, points: clamp(Math.round(score * 0.6), 2, 15), label: `${found} found · ${wrong} wrong` };
+    }
+    case "clash": {
+      const correct = n("correct"), wrong = n("wrong");
+      if (!(correct >= 0 && correct <= 130 && wrong >= 0 && wrong <= 400)) return null;
+      const score = Math.max(0, correct - wrong * 2);
+      return { score, points: clamp(Math.round(score * 0.45), 2, 15), label: `${correct} right · ${wrong} wrong` };
+    }
   }
 }
+
+/** "1 coffee", "2 coffees" */
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
@@ -68,5 +111,8 @@ export function formatScore(game: GameId, score: number) {
   if (game === "scramble") return `${score / 100} words`;
   if (game === "maths") return `${Math.round(score / 100)} pts`;
   if (game === "pattern") return `Level ${score / 100}`;
+  if (game === "snake") return `${score} ☕`;
+  if (game === "tower") return count(score, "floor");
+  if (game === "rush" || game === "shade" || game === "clash") return `${score} pts`;
   return `${score}`;
 }

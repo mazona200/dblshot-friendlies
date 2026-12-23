@@ -107,7 +107,7 @@ export default async function BreakRoom() {
           <div className="card block">
             <div className="block-head"><h2>Game champions</h2><span className="label">This week</span></div>
             <ul className="champs">
-              {GAME_IDS.map((id) => {
+              {GAME_IDS.filter((id) => champs.has(id)).map((id) => {
                 const c = champs.get(id);
                 return (
                   <li key={id}>
@@ -118,6 +118,7 @@ export default async function BreakRoom() {
                 );
               })}
             </ul>
+            {GAME_IDS.some((id) => !champs.has(id)) ? <p className="hint">Up for grabs: {GAME_IDS.filter((id) => !champs.has(id)).map((id) => `${GAMES[id].emoji} ${GAMES[id].name}`).join(", ")}</p> : null}
           </div>
         </div>
       </div>

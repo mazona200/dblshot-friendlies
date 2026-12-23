@@ -1040,3 +1040,52 @@ dialog.sheet.cz::backdrop { background: rgba(20, 26, 46, .16); -webkit-backdrop-
 @media (max-width: 760px) { dialog.sheet.cz { height: 88dvh; padding-bottom: 0; } dialog.sheet.cz .cz-panel { height: calc(100% - 14px); } }
 @keyframes czIn { from { transform: translateX(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet.cz[open] { animation: none; } .cz-list.dragging > li:not(.held), .cz-switch::after { transition: none; } }
+
+/* Break room: 2048, Snake, Tower, Coffee rush, Odd shade, Colour clash */
+@media (max-width: 620px) { .g-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .g-card { padding: 14px; } .g-card-foot { flex-wrap: wrap; align-self: end; } }
+.g-under { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.merge-board, .snake-board, .tower, .rush-grid, .shade-grid { width: min(100%, 440px, 62dvh); margin: 0 auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.merge-board { --g: 8px; --c: calc((100% - var(--g) * 5) / 4); position: relative; aspect-ratio: 1; padding: var(--g); display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: var(--g); border-radius: 18px; background: color-mix(in srgb, var(--gc) 26%, var(--surface-2)); touch-action: none; transition: opacity .4s; }
+.merge-board.over { opacity: .55; }
+.merge-board > i { border-radius: 12px; background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.merge-tile { position: absolute; width: var(--c); height: var(--c); left: calc(var(--g) + var(--x) * (var(--c) + var(--g))); top: calc(var(--g) + var(--y) * (var(--c) + var(--g))); transition: left .12s ease-out, top .12s ease-out; }
+.merge-tile b { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 12px; font-family: var(--f-display); font-weight: 900; font-size: clamp(1.4rem, 7vw, 2.1rem); letter-spacing: -.04em; background: #FFF6E0; color: #5A3B00; }
+.merge-tile b[data-v="4"] { background: #FFEBBD; } .merge-tile b[data-v="8"] { background: #FFD873; } .merge-tile b[data-v="16"] { background: #FCB912; }
+.merge-tile b[data-v="32"] { background: #F2944A; color: #3A1B00; } .merge-tile b[data-v="64"] { background: #E0653F; color: #fff; } .merge-tile b[data-v="128"] { background: #C2447E; color: #fff; }
+.merge-tile b[data-v="256"] { background: #7A5BA6; color: #fff; } .merge-tile b[data-v="512"] { background: #3B6FD4; color: #fff; }
+.merge-tile b[data-v="1024"], .merge-tile b[data-v="2048"] { background: #1F3465; color: #FCB912; font-size: clamp(1.1rem, 5.4vw, 1.7rem); }
+.snake-board { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; touch-action: none; background-color: color-mix(in srgb, var(--gc) 16%, var(--surface-2));
+  background-image: conic-gradient(color-mix(in srgb, var(--gc) 9%, transparent) 25%, transparent 0 50%, color-mix(in srgb, var(--gc) 9%, transparent) 0 75%, transparent 0); background-size: calc(200% / var(--n)) calc(200% / var(--n)); }
+.snake-bit, .snake-food { position: absolute; width: calc(100% / var(--n)); height: calc(100% / var(--n)); left: calc(var(--x) * 100% / var(--n)); top: calc(var(--y) * 100% / var(--n)); display: grid; place-items: center; }
+.snake-bit::before { content: ""; position: absolute; inset: 4%; border-radius: 30%; background: var(--gc); }
+.snake-bit.head::before { inset: 0; background: color-mix(in srgb, var(--gc) 78%, black); }
+.snake-bit.head::after { content: ""; position: relative; width: 62%; height: 24%; background: radial-gradient(circle at 20% 50%, #fff 0 34%, transparent 36%) 0 0 / 50% 100%; }
+.snake-bit.head[data-dir="left"]::after, .snake-bit.head[data-dir="right"]::after { transform: rotate(90deg); }
+.snake-food { font-size: clamp(1rem, 5vw, 1.5rem); line-height: 1; }
+.snake-board.dead .snake-bit::before { background: var(--bad); }
+.tower { --fh: 34px; position: relative; display: block; height: min(340px, 52dvh); padding: 0; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer; touch-action: none; background: linear-gradient(to top, color-mix(in srgb, var(--gc) 28%, var(--surface-2)), var(--surface-2)); }
+.tower-in { position: absolute; inset: 0 0 12px; transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+.tower-floor { position: absolute; height: calc(var(--fh) - 2px); border-radius: 6px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .14); }
+.tower-floor.perfect { box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .14), 0 0 0 3px var(--gold); }
+.tower-floor.falling { transform: translateY(420px) rotate(14deg); opacity: 0; }
+.rush-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rush-spot { aspect-ratio: 1; border: 0; border-radius: 22px; background: var(--surface-2); box-shadow: inset 0 4px 10px rgba(20, 26, 46, .1); display: grid; place-items: center; cursor: pointer; touch-action: none; font-size: clamp(2.2rem, 12vw, 3.4rem); line-height: 1; color: inherit; }
+.rush-spot.good { background: var(--ok-soft); box-shadow: inset 0 0 0 3px var(--ok); }
+.rush-spot.bad { background: var(--bad-soft); box-shadow: inset 0 0 0 3px var(--bad); }
+.rush-spot span { pointer-events: none; }
+.shade-grid { display: grid; gap: 6px; aspect-ratio: 1; }
+.shade-grid button { border: 0; padding: 0; border-radius: 14%; cursor: pointer; touch-action: manipulation; min-width: 0; min-height: 0; }
+.clash-word { display: grid; justify-items: center; gap: 4px; padding: 22px 10px 26px; border-radius: 20px; background: #141C36; box-shadow: inset 0 0 0 3px transparent; transition: box-shadow .15s; }
+.clash-word small { color: #AEB8D2; }
+.clash-word b { font-family: var(--f-display); font-weight: 900; font-size: clamp(2.8rem, 13vw, 4.2rem); letter-spacing: -.04em; line-height: 1.1; }
+.clash-word.ok { box-shadow: inset 0 0 0 3px #4CD38A; }
+.clash-word.bad { box-shadow: inset 0 0 0 3px #FF6B5E; }
+@media (prefers-reduced-motion: no-preference) {
+  .merge-tile b.pop { animation: gamePop .2s ease-out; }
+  .merge-tile b.fresh, .snake-food, .rush-spot span { animation: gameIn .16s ease-out both; }
+  .tower-floor.falling { animation: towerFall .7s ease-in both; }
+  .shade-grid.bad, .clash-word.bad { animation: shake .3s; }
+  @keyframes gamePop { 50% { transform: scale(1.12); } }
+  @keyframes gameIn { from { opacity: 0; transform: scale(.4); } }
+  @keyframes towerFall { from { opacity: 1; transform: none; } }
+}

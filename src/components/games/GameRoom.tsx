@@ -26,7 +26,7 @@ export function GameRoom({ games, pick, scoringLeft }: { games: GameCard[]; pick
   useEffect(() => {
     const d = stage.current;
     if (!d) return;
-    const onClose = () => { setActive(null); setPhase("intro"); };
+    const onClose = () => { if (d.open) return; setActive(null); setPhase("intro"); }; // already reopened: keep the new game
     d.addEventListener("close", onClose);
     return () => d.removeEventListener("close", onClose);
   }, []);
