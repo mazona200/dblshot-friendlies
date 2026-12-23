@@ -12,7 +12,20 @@ export const EQUIPMENT = {
 export type EquipmentKind = keyof typeof EQUIPMENT;
 export const equipmentKind = (k: string): EquipmentKind => (k in EQUIPMENT ? (k as EquipmentKind) : "other");
 
-export const DESK_TABS = ["letters", "handbook", "equipment"] as const;
+export const DOCUMENTS = {
+  contract: { emoji: "📝", label: "Contract", what: "contract" },
+  probation: { emoji: "🌱", label: "Probation period", what: "probation period" },
+  id: { emoji: "🪪", label: "National ID", what: "national ID" },
+  passport: { emoji: "🛂", label: "Passport", what: "passport" },
+  permit: { emoji: "📋", label: "Work permit", what: "work permit" },
+  other: { emoji: "📄", label: "Other", what: "document" },
+} as const;
+export type DocumentKind = keyof typeof DOCUMENTS;
+export const documentKind = (k: string): DocumentKind => (k in DOCUMENTS ? (k as DocumentKind) : "other");
+/** HR hears about a date this many days before it. */
+export const DOCUMENT_WARN_DAYS = 30;
+
+export const DESK_TABS = ["letters", "handbook", "equipment", "dates"] as const;
 export type DeskTab = (typeof DESK_TABS)[number];
 
 /** The PDF's built-in fonts cover English and western European letters only, not Arabic or emoji. */

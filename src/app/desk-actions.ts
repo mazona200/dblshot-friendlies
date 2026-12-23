@@ -7,9 +7,9 @@ import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { activeUsers, getSettings } from "@/lib/data";
 import { letterDeciders, runsDesk } from "@/lib/desk";
-import { EQUIPMENT, equipmentKind, printable } from "@/lib/desk-shared";
+import { DOCUMENT_WARN_DAYS, DOCUMENTS, documentKind, EQUIPMENT, equipmentKind, printable } from "@/lib/desk-shared";
 import { notify } from "@/lib/notify";
-import { cairoDate, isISO } from "@/lib/time";
+import { addDays, cairoDate, fmtDate, isISO, isRealDay } from "@/lib/time";
 import type { ActionState } from "./actions";
 
 const str = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -161,4 +161,35 @@ export async function deleteEquipment(_: ActionState, fd: FormData): Promise<Act
   const db = await getDb();
   await db.delete(schema.equipment).where(eq(schema.equipment.id, id));
   return done("Removed from the list.");
+}
+
+// ---------------- document end dates ----------------
+export async function saveDocumentDate(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireDesk();
+  const id = int(fd, "id"), userId = int(fd, "userId");
+  const kind = documentKind(str(fd, "kind", 20)), endsOn = str(fd, "endsOn", 10), note = line(fd, "note", 200) || null;
+  const person = (await activeUsers()).find((p) => p.id === userId);
+  if (!person) return fail("Pick someone on the team.");
+  if (!isRealDay(endsOn) || endsOn < "2000-01-01" || endsOn > "2100-01-01") return fail("Pick the end date.");
+  const db = await getDb();
+  const same = await db.select().from(schema.documentDates).where(and(eq(schema.documentDates.userId, person.id), eq(schema.documentDates.kind, kind)));
+  const twin = kind === "other" ? undefined : same.find((d) => d.id !== id);
+  if (twin) return fail(`${person.name}'s ${DOCUMENTS[kind].what} is already here (${fmtDate(twin.endsOn, { year: "numeric" })}). Edit that one instead.`);
+  const row = { userId: person.id, kind, endsOn, note };
+  if (!id) await db.insert(schema.documentDates).values(row);
+  else {
+    const rows = await db.update(schema.documentDates).set(row).where(eq(schema.documentDates.id, id)).returning({ id: schema.documentDates.id });
+    if (!rows.length) return fail("That date was removed.");
+  }
+  const today = cairoDate();
+  return done(endsOn < today ? "Saved. This date has already passed." : endsOn <= addDays(today, DOCUMENT_WARN_DAYS) ? "Saved. It ends within a month, so HR gets the alert on the next working morning." : "Saved. HR gets an alert a month before.");
+}
+
+export async function deleteDocumentDate(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireDesk();
+  const id = int(fd, "id");
+  if (!id) return fail("Missing date.");
+  const db = await getDb();
+  await db.delete(schema.documentDates).where(eq(schema.documentDates.id, id));
+  return done("Date removed.");
 }

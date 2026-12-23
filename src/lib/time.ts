@@ -11,6 +11,9 @@ export const toT = (s: string) => {
 export const toISO = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (s: string, n: number) => toISO(toT(s) + n * DAY);
 
+/** A date that exists: "2027-02-31" is written correctly but isn't one. */
+export const isRealDay = (s: unknown): s is string => isISO(s) && toISO(toT(s)) === s;
+
 export function cairoDate(d: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }

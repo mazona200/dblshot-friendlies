@@ -1,16 +1,16 @@
-import type { Equipment, Settings, User } from "@/db/schema";
+import type { DocumentDate, Equipment, Settings, User } from "@/db/schema";
 import { SplitText } from "@/components/motion";
 import { Person } from "@/components/Brand";
 import { ConfirmButton, DeskTabs } from "@/components/Desk";
 import { ActionForm, Submit } from "@/components/forms";
 import { requireUser, seesEveryone } from "@/lib/auth";
 import { activeUsers, getCeo, getSettings, SENIOR_DAYS, usersById } from "@/lib/data";
-import { equipmentList, handbookTopics, lettersIssued, lettersOf, lettersWaiting, runsDesk } from "@/lib/desk";
-import { DESK_TABS, EQUIPMENT, equipmentKind, letterRef, type DeskTab } from "@/lib/desk-shared";
+import { documentDates, equipmentList, handbookTopics, lettersIssued, lettersOf, lettersWaiting, runsDesk } from "@/lib/desk";
+import { DESK_TABS, DOCUMENT_WARN_DAYS, DOCUMENTS, documentKind, EQUIPMENT, equipmentKind, letterRef, type DeskTab } from "@/lib/desk-shared";
 import { avatarUrl } from "@/lib/files";
 import { CASUAL_IN_A_ROW } from "@/lib/leave";
-import { cairoDate, clock12, fmtDate, fmtDays, fmtDuration, fmtN, fmtStamp, PERIOD_END_DAY, WEEKDAYS } from "@/lib/time";
-import { askLetter, cancelLetter, decideLetter, deleteEquipment, deleteTopic, returnEquipment, saveCompany, saveEquipment, saveTopic } from "@/app/desk-actions";
+import { addDays, cairoDate, clock12, DAY, fmtDate, fmtDays, fmtDuration, fmtN, fmtStamp, PERIOD_END_DAY, toT, WEEKDAYS } from "@/lib/time";
+import { askLetter, cancelLetter, decideLetter, deleteDocumentDate, deleteEquipment, deleteTopic, returnEquipment, saveCompany, saveDocumentDate, saveEquipment, saveTopic } from "@/app/desk-actions";
 
 const LETTER_STATUS: Record<string, [string, string]> = {
   pending: ["With HR", "s-pending"],
@@ -27,17 +27,19 @@ const PdfLinks = ({ id }: { id: number }) => (
   </span>
 );
 
-/** HR desk: employment letters, the handbook and company equipment, in one place. */
+/** HR desk: employment letters, the handbook, company equipment and (for HR) document end dates, in one place. */
 export default async function DeskPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const u = await requireUser();
   const { tab } = await searchParams;
-  const initial: DeskTab = DESK_TABS.find((t) => t === tab) ?? "letters";
   const manage = runsDesk(u), seesAll = manage || seesEveryone(u);
-  const [s, people, team, ceo, mine, waiting, issued, topics, items] = await Promise.all([
+  const initial: DeskTab = DESK_TABS.find((t) => t === tab && (t !== "dates" || manage)) ?? "letters";
+  const [s, people, team, ceo, mine, waiting, issued, topics, items, dates] = await Promise.all([
     getSettings(), usersById(), activeUsers(), getCeo(), lettersOf(u.id), lettersWaiting(u),
     manage ? lettersIssued() : Promise.resolve([]), handbookTopics(), equipmentList(seesAll ? undefined : u.id),
+    manage ? documentDates() : Promise.resolve([]),
   ]);
   const today = cairoDate();
+  const soon = dates.filter((d) => d.doc.endsOn <= addDays(today, DOCUMENT_WARN_DAYS)).length;
 
   const letters = (
     <>
@@ -127,10 +129,11 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
   return (
     <div className="stack-lg">
       <div className="view-head"><div className="titles"><span className="label">Letters, rules and equipment</span><SplitText text="HR desk" /></div></div>
-      <DeskTabs key={initial} initial={initial} waiting={waiting.length} panels={{
+      <DeskTabs key={initial} initial={initial} counts={{ letters: waiting.length, dates: soon }} panels={{
         letters,
         handbook: <Handbook u={u} s={s} team={team} ceo={ceo} topics={topics} manage={manage} today={today} />,
         equipment: <EquipmentTab items={items} people={people} team={team} manage={manage} seesAll={seesAll} />,
+        ...(manage ? { dates: <DatesTab rows={dates} team={team} today={today} /> } : {}),
       }} />
     </div>
   );
@@ -327,6 +330,66 @@ function EquipmentForm({ item, gone, team }: { item?: Equipment; gone?: boolean;
       <label className="field"><span>Note <span className="opt">(optional, they can see it)</span></span><input type="text" name="note" dir="auto" defaultValue={item?.note ?? ""} maxLength={200} placeholder="e.g. with charger, scratch on the lid" /></label>
       <label className="toggle"><input type="checkbox" name="mustReturn" defaultChecked={item?.mustReturn ?? true} /><span><b>Must come back</b><small>When the person leaves Dblshot</small></span></label>
       <div><Submit className="btn" pendingText="Saving…">{item ? "Save" : "Add equipment"}</Submit></div>
+    </ActionForm>
+  );
+}
+
+/** Contract, probation and ID end dates. HR and admins only. */
+function DatesTab({ rows, team, today }: { rows: { doc: DocumentDate; user: User }[]; team: User[]; today: string }) {
+  const left = (d: string) => Math.round((toT(d) - toT(today)) / DAY);
+  const when = (n: number) => (n === 0 ? "Ends today" : n > 0 ? `${n} ${n === 1 ? "day" : "days"} left` : `Ended ${-n} ${n === -1 ? "day" : "days"} ago`);
+  const list = (items: typeof rows) => (
+    <ul className="desk-list">
+      {items.map(({ doc, user }) => {
+        const n = left(doc.endsOn), k = DOCUMENTS[documentKind(doc.kind)];
+        return (
+          <li key={doc.id}>
+            <div className="desk-item">
+              <span className="desk-emoji" aria-hidden="true">{k.emoji}</span>
+              <div><b>{user.name}</b><small>{k.label} · {day(doc.endsOn)}</small>{doc.note ? <small dir="auto">{doc.note}</small> : null}</div>
+              <span className={"pill " + (n < 0 ? "s-rejected" : n <= DOCUMENT_WARN_DAYS ? "s-pending" : "s-info")}>{when(n)}</span>
+            </div>
+            <details className="desk-edit">
+              <summary>Edit or renew</summary>
+              <DateForm key={`${doc.endsOn}-${doc.kind}`} doc={doc} team={team} />
+              <ActionForm action={deleteDocumentDate}><input type="hidden" name="id" value={doc.id} /><ConfirmButton ask={`Remove ${user.name}'s ${k.what} date?`}>Remove</ConfirmButton></ActionForm>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const near = rows.filter((r) => left(r.doc.endsOn) <= DOCUMENT_WARN_DAYS), later = rows.filter((r) => !near.includes(r));
+  return (
+    <>
+      <p className="muted">Only HR and admins see this. HR gets one alert a month before each date. Only the date is kept, never a copy of the document.</p>
+      {near.length ? <section className="card block desk-back"><div className="block-head"><h2>Needs your attention</h2><span className="muted">{near.length}</span></div>{list(near)}</section> : null}
+      <div className="desk-two">
+        <section className="card block"><h2>Add a date</h2><DateForm team={team} /></section>
+        <section className="card block">
+          <h2>Later</h2>
+          {later.length ? list(later) : <div className="empty"><strong>{rows.length ? "Nothing else coming up" : "No dates yet"}</strong>{rows.length ? "Dates more than a month away show up here." : "Add the first contract, probation period or ID."}</div>}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function DateForm({ doc, team }: { doc?: DocumentDate; team: User[] }) {
+  return (
+    <ActionForm action={saveDocumentDate} className="stack" resetOnOk>
+      {doc ? <input type="hidden" name="id" value={doc.id} /> : null}
+      <div className="desk-fields">
+        <label className="field"><span>Who</span>
+          <select name="userId" defaultValue={doc?.userId ?? ""} required><option value="" disabled>Pick a person</option>{team.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        </label>
+        <label className="field"><span>What</span>
+          <select name="kind" defaultValue={doc ? documentKind(doc.kind) : "contract"}>{Object.entries(DOCUMENTS).map(([k, v]) => <option key={k} value={k}>{v.emoji} {v.label}</option>)}</select>
+        </label>
+        <label className="field"><span>Ends on</span><input type="date" name="endsOn" defaultValue={doc?.endsOn} required /></label>
+      </div>
+      <label className="field"><span>Note <span className="opt">(optional, no ID numbers please)</span></span><input type="text" name="note" dir="auto" defaultValue={doc?.note ?? ""} maxLength={200} /></label>
+      <div><Submit className="btn" pendingText="Saving…">{doc ? "Save" : "Add date"}</Submit></div>
     </ActionForm>
   );
 }

@@ -534,3 +534,37 @@ export const equipment = pgTable(
   (t) => [index("equipment_holder_idx").on(t.holderId)],
 );
 export type Equipment = typeof equipment.$inferSelect;
+
+/** Dates HR has to act on before they pass: contracts, probation, IDs. Only the date is kept, never a copy of the document. */
+export const documentDates = pgTable(
+  "document_dates",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("document_dates_ends_idx").on(t.endsOn)],
+);
+export type DocumentDate = typeof documentDates.$inferSelect;
+
+/**
+ * Meeting room bookings, in minutes since midnight Cairo time. The migration also adds a rule
+ * (room_no_overlap) that makes the database itself refuse two bookings at the same time.
+ */
+export const roomBookings = pgTable(
+  "room_bookings",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    startMin: integer("start_min").notNull(),
+    endMin: integer("end_min").notNull(),
+    title: text("title"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("room_bookings_date_idx").on(t.date)],
+);
+export type RoomBooking = typeof roomBookings.$inferSelect;

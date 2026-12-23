@@ -83,6 +83,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div className="stack-lg">
       <div className="view-head">
         <div className="titles"><span className="label">Team calendar</span><SplitText text="Who's off" /></div>
+        <Link prefetch={false} className="btn" href="/room">Book the meeting room</Link>
         <div className="month-step">
           <Link prefetch={false} className="btn" href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label="Previous month">‹</Link>
           <strong>{fmtMonth(month)}</strong>

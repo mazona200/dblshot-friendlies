@@ -1089,3 +1089,44 @@ dialog.sheet.cz::backdrop { background: rgba(20, 26, 46, .16); -webkit-backdrop-
   @keyframes gameIn { from { opacity: 0; transform: scale(.4); } }
   @keyframes towerFall { from { opacity: 1; transform: none; } }
 }
+
+/* Meeting room */
+.room-now { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--r); background: var(--ok-soft); color: var(--fg); }
+.room-now.busy { background: var(--bad-soft); }
+.room-now > div { display: grid; gap: 2px; min-width: 0; }
+.room-now b { font-family: var(--f-display); font-size: 1.25rem; letter-spacing: -.02em; }
+.room-now span { overflow-wrap: anywhere; }
+.room-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--ok); }
+.room-now.busy .room-dot { background: var(--bad); }
+.room-days { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 8px; margin: -3px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.room-days::-webkit-scrollbar { display: none; }
+.room-days button { flex: 1 0 58px; display: grid; justify-items: center; gap: 2px; padding: 9px 4px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; scroll-snap-align: start; }
+.room-days small { font-size: .76rem; color: var(--muted); font-weight: 600; }
+.room-days b { font-family: var(--f-display); font-size: 1.2rem; }
+.room-days i { width: 5px; height: 5px; border-radius: 50%; }
+.room-days i.on { background: var(--gold); }
+.room-days .off { background: transparent; }
+.room-days .off b { color: var(--muted); }
+.room-days button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.room-days button[aria-pressed="true"] :is(small, b) { color: #fff; }
+.room-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.room-booked, .room-free { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; text-align: start; }
+.room-booked { background: var(--surface-2); border-inline-start: 4px solid var(--muted); }
+.room-booked.mine { border-color: var(--gold); }
+.room-booked > div, .room-free > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.room-booked span { overflow-wrap: anywhere; justify-self: start; }
+.room-list small { color: var(--muted); }
+.room-free { min-height: 58px; border: 1.5px dashed var(--line); background: none; color: var(--fg); font: inherit; cursor: pointer; }
+.room-free.on { border: 1.5px solid var(--gold); }
+.room-pick { font-weight: 700; font-size: .9rem; }
+.room-time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.room-form { scroll-margin-block: 90px; }
+.room-sum { margin: 0; }
+@media (hover: hover) { .room-free:hover, .room-days button:hover { border-color: var(--gold); } }
+
+/* Top bar: HR, the CEO and managers have 7 or 8 tabs. The logo gives up its wording so "Leek wa el 3aleek" isn't cut off. */
+@media (min-width: 980px) and (max-width: 1140px) { .top-in:has(.tab:nth-child(7)) .brand :is(.word, .sep) { display: none !important; } }
+@media (min-width: 980px) { .top-in:has(.tab:nth-child(8)) .brand :is(.word, .sep) { display: none !important; } }
+@media (min-width: 980px) and (max-width: 1140px) { .top-in:has(.tab:nth-child(8)) .brand .prod { display: none; } }
+/* Phones: just the mark and the name, in dark mode too. */
+@media (max-width: 760px) { .app-shell .top .top-in .brand :is(.word, .sep) { display: none !important; } }

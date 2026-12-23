@@ -89,6 +89,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 ) : null}
                 {extra.length ? <div className="menu-links only-phone">{extra.map((t) => <Link prefetch={false} key={t.href} href={t.href}>{t.label}</Link>)}</div> : null}
                 <div className="menu-links">
+                  <Link prefetch={false} href="/room">Meeting room</Link>
                   <Link prefetch={false} href="/desk">HR desk: letters, handbook, equipment</Link>
                   <Link prefetch={false} href="/profile">My profile &amp; photo</Link>
                   <Link prefetch={false} href="/directory">Team directory</Link>
