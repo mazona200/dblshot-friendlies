@@ -1,5 +1,5 @@
 // Mood check-in, quote of the day, birthday wishes and monthly awards.
-import { and, desc, eq, gte, inArray, like, lt, lte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { tracksAttendance } from "./auth";
