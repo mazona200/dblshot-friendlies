@@ -1198,18 +1198,52 @@ button.ys-cell:hover .ys-dot { transform: scale(1.2); }
 .req-filters { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 599px) { .req-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .req-filters > :first-child { grid-column: 1 / -1; } }
 .req-filters.busy { opacity: .6; }
-.req-filters select { width: 100%; min-width: 0; }
+/* Drawn the same in every browser (Safari squashes its own dropdowns) */
+.req-filters .field { position: relative; }
+.req-filters select { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 48px; padding: 0 40px 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-weight: 600; font-size: .95rem; line-height: 1.3; text-overflow: ellipsis; cursor: pointer; }
+.req-filters .field::after { content: ""; position: absolute; right: 16px; bottom: 21px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.req-filters .field.on select { border-color: var(--label); box-shadow: inset 0 0 0 1px var(--label); }
+
+.rq-head { display: grid; gap: 2px; } .rq-head p { margin: 0; }
+.rq-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rq-people a { display: grid; grid-template-columns: minmax(0, 1.7fr) 100px minmax(0, 1.2fr) minmax(0, 1.2fr) 12px; align-items: center; gap: 8px 20px; padding: 14px 22px 14px 18px; border-radius: 14px; border: 1px solid transparent; background: var(--surface); box-shadow: var(--card-shadow); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s var(--ease); }
+.rq-people a:hover, .rq-people a:focus-visible { border-color: color-mix(in srgb, var(--label) 40%, transparent); transform: translateY(-1px); }
+.rq-people .initials { width: 42px; height: 42px; font-size: .88rem; flex: none; }
+.rq-people .person { gap: 12px; } .rq-people .person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rq-total { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.rq-total b { font-family: var(--f-display); font-size: 1.25rem; font-weight: 800; color: var(--fg); }
+.rq-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rq-counts > span { padding: 4px 11px; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; background: var(--idle-soft); color: var(--idle); }
+.rq-counts [data-s="waiting"] { background: var(--warn-soft); color: var(--warn); }
+.rq-counts [data-s="approved"] { background: var(--ok-soft); color: var(--ok); }
+.rq-counts [data-s="declined"] { background: var(--bad-soft); color: var(--bad); }
+.rq-last { font-size: .88rem; min-width: 0; } .rq-last small { display: block; color: var(--muted); font-size: .76rem; }
+.rq-go { width: 9px; height: 9px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: translate .15s var(--ease); }
+.rq-people a:hover .rq-go { translate: 3px 0; border-color: var(--label); }
+@media (max-width: 899px) {
+  .rq-people a { position: relative; grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
+  .rq-people .person { padding-right: 24px; grid-column: 1 / -1; } .rq-people .rq-total, .rq-counts { grid-column: 1 / -1; }
+  .rq-last { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--line); }
+  .rq-last small { display: inline; font-size: inherit; margin-right: 6px; }
+  .rq-go { position: absolute; right: 20px; top: 32px; }
+}
+.rq-quiet { display: grid; gap: 10px; margin-top: 6px; font-size: .88rem; }
+.rq-quiet > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.rq-quiet a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: inherit; text-decoration: none; font-weight: 600; }
+.rq-quiet a:hover { border-color: color-mix(in srgb, var(--label) 40%, transparent); }
 
 /* A white card per row, like a list you can scan */
 .rq-table { width: 100%; min-width: 0; border-collapse: separate; border-spacing: 0 8px; background: none; font-size: .9rem; }
 .rq-table th { padding: 0 14px 2px; border: 0; background: none; text-align: left; font-size: .78rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .rq-table td { padding: 16px 14px; border: 0; background: var(--surface); text-align: left; vertical-align: top; }
-.rq-table.people td { padding-block: 11px; vertical-align: middle; }
 .rq-table td:first-child { border-radius: 12px 0 0 12px; padding-left: 20px; } .rq-table th:first-child { padding-left: 20px; }
 .rq-table td:last-child { border-radius: 0 12px 12px 0; padding-right: 20px; }
 .rq-table small { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; font-weight: 500; overflow-wrap: anywhere; }
+.rq-table tbody tr:hover td { background: var(--surface); }
 .rq-table td:first-child { min-width: 0; }
-.rq-table td:is(.rq-period, .rq-by) { white-space: normal; } .rq-period { max-width: 280px; } .rq-by { max-width: 240px; }
+.rq-table td { white-space: normal; } .rq-table .person .nm { white-space: normal; }
+.rq-table td[data-label="Requested"], .rq-type { white-space: nowrap; }
+@media (min-width: 900px) and (max-width: 1199px) { .rq-table td, .rq-table th { padding-inline: 9px; } .rq-type { white-space: normal; } .rq-table.all { font-size: .86rem; } } .rq-period { max-width: 280px; } .rq-by { max-width: 240px; }
 .rq-by > div + div { margin-top: 8px; }
 .rq-type { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .rq-type::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tc); }
@@ -1220,8 +1254,8 @@ button.ys-cell:hover .ys-dot { transform: scale(1.2); }
   .rq-table, .rq-table tbody { display: block; }
   .rq-table thead { display: none; }
   .rq-table tr { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 10px; padding: 16px; border-radius: 14px; background: var(--surface); }
-  .rq-table.people tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rq-table td, .rq-table.people td { display: block; max-width: none; padding: 0 !important; background: none; }
+  .rq-table td, .rq-table tbody tr:hover td { background: none; }
+  .rq-table td { display: block; max-width: none; padding: 0 !important; background: none; }
   .rq-table td.wide { grid-column: 1 / -1; }
   .rq-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: .72rem; font-weight: 600; color: var(--muted); }
 }

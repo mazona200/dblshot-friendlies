@@ -56,6 +56,8 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
     .filter(({ p, mine }) => p.active || mine.length)
     .sort((a, b) => b.mine.length - a.mine.length || a.p.name.localeCompare(b.p.name));
 
+  const asked = perPerson.filter((x) => x.mine.length);
+  const quiet = perPerson.filter((x) => !x.mine.length);
   const rules = who ? rulesFor(s, who) : s;
   const today = cairoDate();
   const leaveRows = history.flatMap((e) => (e.of === "leave" ? [e.row] : []));
@@ -103,20 +105,30 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
 
       {!who && !state ? (
         <section className="stack">
-          <div className="block-head"><h2>By employee</h2><span className="muted">Pick a name to see their year and everything they asked for</span></div>
-          <table className="rq-table people">
-            <thead><tr><th>Employee</th><th>Requests</th>{Object.entries(STATES).map(([k, l]) => <th key={k}>{l}</th>)}<th>Last sent</th></tr></thead>
-            <tbody>
-              {perPerson.map(({ p, mine }) => (
-                <tr key={p.id}>
-                  <td className="wide"><Link prefetch={false} href={href({ user: p.id, status: "" })} transitionTypes={["nav-forward"]} className="req-who"><Person name={p.name} sub={p.active ? p.title ?? undefined : "Left"} small photo={avatarUrl(p)} /></Link></td>
-                  <td data-label="Requests"><b>{mine.length}</b></td>
-                  {(Object.keys(STATES) as State[]).map((k) => <td key={k} data-label={STATES[k]}>{countBy(mine, k) || <span className="zero">–</span>}</td>)}
-                  <td data-label="Last sent">{mine[0] ? fmtStamp(mine[0].sentAt) : <span className="zero">–</span>}</td>
-                </tr>
+          <div className="rq-head"><h2>By employee</h2><p className="muted">Pick a name to see their year and everything they asked for.</p></div>
+          {asked.length ? (
+            <ul className="rq-people">
+              {asked.map(({ p, mine }) => (
+                <li key={p.id}>
+                  <Link prefetch={false} href={href({ user: p.id, status: "" })} transitionTypes={["nav-forward"]}>
+                    <Person name={p.name} sub={p.active ? p.title ?? undefined : "Left"} photo={avatarUrl(p)} />
+                    <span className="rq-total"><b>{mine.length}</b> {mine.length === 1 ? "request" : "requests"}</span>
+                    <span className="rq-counts">
+                      {(Object.keys(STATES) as State[]).map((k) => (countBy(mine, k) ? <span key={k} data-s={k}><b>{countBy(mine, k)}</b> {STATES[k].toLowerCase()}</span> : null))}
+                    </span>
+                    <span className="rq-last"><small>Last request</small><b>{KINDS[mine[0].kind]}</b> · {fmtStamp(mine[0].sentAt)}</span>
+                    <span className="rq-go" aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          ) : null}
+          {quiet.length ? (
+            <div className="rq-quiet">
+              <span className="muted">{kind || month ? "None matching these filters" : "No requests yet"}</span>
+              <div>{quiet.map(({ p }) => <Link prefetch={false} key={p.id} href={href({ user: p.id, status: "" })} transitionTypes={["nav-forward"]}><Avatar name={p.name} photo={avatarUrl(p)} className="sm" />{p.name}</Link>)}</div>
+            </div>
+          ) : null}
         </section>
       ) : null}
 

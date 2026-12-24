@@ -21,7 +21,7 @@ export function RequestFilters({ filters, keep }: { filters: Filter[]; keep: Rec
   return (
     <div className={"req-filters" + (pending ? " busy" : "")} role="group" aria-label="Filter requests">
       {filters.map((f) => (
-        <label key={f.name} className="field">
+        <label key={f.name} className={"field" + (f.value ? " on" : "")}>
           <span>{f.label}</span>
           <select value={f.value} onChange={(e) => go(f.name, e.target.value)}>
             {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
