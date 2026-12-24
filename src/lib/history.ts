@@ -13,7 +13,6 @@ export const KINDS = {
 } as Record<string, string>;
 export const STATES = { waiting: "Waiting", approved: "Approved", declined: "Declined", cancelled: "Cancelled" } as const;
 export type State = keyof typeof STATES;
-export const STATE_CLASS: Record<State, string> = { waiting: "s-pending", approved: "s-approved", declined: "s-rejected", cancelled: "s-withdrawn" };
 
 type Base = { key: string; userId: number; kind: string; state: State; sentAt: Date };
 export type Entry = Base & (

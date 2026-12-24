@@ -6,12 +6,12 @@ import { useTransition } from "react";
 type Opt = { value: string; label: string };
 type Filter = { name: string; label: string; value: string; options: Opt[] };
 
-/** Employee, type, status and month. Picking one reloads the list with the others kept. */
-export function RequestFilters({ filters }: { filters: Filter[] }) {
+/** Employee, type and month. Picking one reloads the list with the others kept. */
+export function RequestFilters({ filters, keep }: { filters: Filter[]; keep: Record<string, string> }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const go = (name: string, value: string) => {
-    const q = new URLSearchParams();
+    const q = new URLSearchParams(keep);
     for (const f of filters) {
       const v = f.name === name ? value : f.value;
       if (v) q.set(f.name, v);
