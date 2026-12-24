@@ -3,9 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireUser } from "@/lib/auth";
+import { requireUser, runsHr } from "@/lib/auth";
 import { getSettings, usersById } from "@/lib/data";
-import { runsDesk } from "@/lib/desk";
 import { notify } from "@/lib/notify";
 import { roomBookingsBetween } from "@/lib/room";
 import { ROOM_DAYS, roomHours, roomProblem } from "@/lib/room-shared";
@@ -58,7 +57,7 @@ export async function cancelRoom(_: ActionState, fd: FormData): Promise<ActionSt
   const db = await getDb();
   const [b] = await db.select().from(schema.roomBookings).where(eq(schema.roomBookings.id, id)).limit(1);
   if (!b) return fail("That booking was already cancelled.");
-  if (b.userId !== u.id && !runsDesk(u)) return fail("Only the person who booked it, or HR, can cancel this.");
+  if (b.userId !== u.id && !runsHr(u)) return fail("Only the person who booked it, or HR, can cancel this.");
   const now = new Date(), today = cairoDate(now), minute = cairoMinutes(now);
   if (b.date < today || (b.date === today && b.endMin <= minute)) return fail("That meeting is already over.");
   const running = b.date === today && b.startMin < minute;

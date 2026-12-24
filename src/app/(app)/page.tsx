@@ -33,10 +33,9 @@ import { celebrationsFrom, earlyLeaveUsed, excusesOf } from "@/lib/social";
 import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { planFor, rulesFor } from "@/lib/schedule";
 import { leaveForecast } from "@/lib/forecast";
-import { AWARDS, latestAwards, moodEmoji, moodMessage, moodToday, recentQuotes, wishesFor, type AwardKind } from "@/lib/extras";
+import { moodEmoji, moodMessage, moodToday, recentQuotes, wishesFor } from "@/lib/extras";
 import { dailyQuote } from "@/lib/daily-quotes";
 import { MoodPicker, QuoteForm, QuoteRemove, QuoteVote, WishForm } from "@/components/Extras";
-import { fmtPeriod } from "@/lib/time";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ new?: string; tab?: string }> }) {
   const [u, s] = await Promise.all([requireUser(), getSettings()]);
@@ -74,10 +73,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const hasPushDevice = (await (await getDb()).select({ id: schema.pushSubscriptions.id }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).limit(1)).length > 0;
   const parties = celebrationsFrom(team, today, 14);
   const bdayToday = parties.filter((c) => c.kind === "birthday" && c.inDays === 0).map((c) => c.user);
-  const [mood, quotes, awards, wishes] = await Promise.all([
+  const [mood, quotes, wishes] = await Promise.all([
     moodToday(today, u.id),
     recentQuotes(u.id),
-    latestAwards(today),
     wishesFor(bdayToday.map((p) => p.id), Number(year)),
   ]);
   const qod = dailyQuote(today);
@@ -373,24 +371,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           </details>
         </div>
         ),
-        awards: awards ? (
-        <div className="card block a-awards">
-          <div className="block-head"><h2>Awards · {fmtPeriod(awards.month)}</h2><span className="label">🏆</span></div>
-          <ul className="award-list">
-            {awards.rows.map((a) => {
-              const k = AWARDS[a.kind as AwardKind];
-              const w = people.get(a.userId);
-              return k && w ? (
-                <li key={a.id} className={a.userId === u.id ? "award-me" : ""}>
-                  <span className="award-emoji" aria-hidden="true">{k.emoji}</span>
-                  <Person name={w.name} small photo={avatarUrl(w)} />
-                  <span className="award-what"><b>{k.title}</b><small>{a.detail}</small></span>
-                </li>
-              ) : null;
-            })}
-          </ul>
-        </div>
-        ) : null,
         celebrate: parties.length || !u.birthday ? (
         <div className="card block a-party">
           <div className="block-head"><h2>Celebrations</h2><span className="label">Next 2 weeks</span></div>

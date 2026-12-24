@@ -11,7 +11,6 @@ import { earlyLeaveUsed, excusesOf } from "@/lib/social";
 import { NORMAL, scheduleOf } from "@/lib/schedule";
 import { BirthdayForm } from "@/components/Social";
 import { PhoneForm } from "@/components/Extras";
-import { AWARDS, awardsOf, type AwardKind } from "@/lib/extras";
 import { fmtPeriod } from "@/lib/time";
 
 export default async function ProfilePage() {
@@ -35,22 +34,10 @@ export default async function ProfilePage() {
     const p = week[String(d)] ?? NORMAL;
     return p.mode === "off" ? "Off" : `${p.mode === "home" ? "Home" : "Office"}${p.half ? ("pm" in p && p.pm ? ", afternoon" : ", half") : ""}`;
   };
-  const myAwards = await awardsOf(u.id);
   return (
     <div className="stack-lg profile-page">
       <div className="view-head"><div className="titles"><span className="label">You</span><SplitText text="My profile" /></div></div>
       <div className="card block"><PhotoUpload name={u.name} photo={avatarUrl(u)} /></div>
-      {myAwards.length ? (
-        <div className="card block">
-          <h2>Your awards</h2>
-          <ul className="award-badges">
-            {myAwards.map((a) => {
-              const k = AWARDS[a.kind as AwardKind];
-              return k ? <li key={a.id}><span aria-hidden="true">{k.emoji}</span><span><b>{k.title}</b><small>{fmtPeriod(a.month)} · {a.detail}</small></span></li> : null;
-            })}
-          </ul>
-        </div>
-      ) : null}
       {m ? (
         <div className="card block">
           <h2>This month so far</h2>

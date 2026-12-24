@@ -47,13 +47,3 @@ export function moodMessage(mood: number, userId: number, day: string): string {
 export const moodEmoji = (v: number) => MOODS.find((m) => m.v === v)?.emoji ?? "🙂";
 
 export const WISH_EMOJI = ["🎂", "🎉", "🥳", "🎈", "🎁", "❤️"];
-
-export const AWARDS = {
-  "early-bird": { emoji: "🐦", title: "Early Bird of the Month" },
-  // No longer given out (kudos were removed); kept so past winners still show.
-  kudos: { emoji: "👑", title: "Kudos Royalty" },
-  improved: { emoji: "📈", title: "Most Improved" },
-  "night-owl": { emoji: "🦉", title: "Night Owl" },
-} as const;
-export type AwardKind = keyof typeof AWARDS;
-

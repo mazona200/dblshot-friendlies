@@ -1,8 +1,7 @@
 import { SplitText } from "@/components/motion";
 import { MeetingRoom } from "@/components/MeetingRoom";
-import { requireUser } from "@/lib/auth";
+import { requireUser, runsHr } from "@/lib/auth";
 import { getSettings, usersById } from "@/lib/data";
-import { runsDesk } from "@/lib/desk";
 import { roomBookingsBetween } from "@/lib/room";
 import { ROOM_DAYS, roomHours } from "@/lib/room-shared";
 import { addDays, cairoDate, cairoMinutes, fmtDate, isWorkingDay } from "@/lib/time";
@@ -22,7 +21,7 @@ export default async function RoomPage() {
         bookings={bookings.map((b) => ({ id: b.id, date: b.date, startMin: b.startMin, endMin: b.endMin, title: b.title, who: people.get(b.userId)?.name ?? "Someone", mine: b.userId === u.id }))}
         hours={roomHours(s)}
         minute={cairoMinutes(now)}
-        canCancelAll={runsDesk(u)}
+        canCancelAll={runsHr(u)}
       />
     </div>
   );

@@ -9,10 +9,9 @@ import { PrefsProvider } from "@/components/Prefs";
 import { CustomizeButton } from "@/components/Customize";
 import { normalizePrefs } from "@/lib/prefs";
 import { LogoutForm } from "@/components/LogoutForm";
-import { requireUser, roleLabel, seesEveryone, tracksAttendance } from "@/lib/auth";
+import { requireUser, roleLabel, seesEveryone, tracksAttendance, runsHr } from "@/lib/auth";
 import { approvalCount, directReportIds, getSettings } from "@/lib/data";
 import { unreadCount } from "@/lib/notify";
-import { lettersWaiting, runsDesk } from "@/lib/desk";
 import { getDb, schema } from "@/db";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -21,13 +20,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const u = await requireUser();
   const fixer = u.isHr;
   const db = await getDb();
-  const [reports, ceoWaiting, unread, fixes, signups, letters] = await Promise.all([
+  const [reports, ceoWaiting, unread, fixes, signups] = await Promise.all([
     directReportIds(u.id),
     u.isCeo ? approvalCount(u) : Promise.resolve(0),
     unreadCount(u.id),
     fixer ? db.select({ id: schema.punchFixes.id }).from(schema.punchFixes).where(and(eq(schema.punchFixes.status, "pending"))).then((r) => r.length) : Promise.resolve(0),
     u.isAdmin ? db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.approved, false)).then((r) => r.length) : Promise.resolve(0),
-    lettersWaiting(u).then((r) => r.length),
   ]);
   const approver = u.isCeo || reports.length > 0;
   const waiting = u.isCeo ? ceoWaiting : approver ? await approvalCount(u) : 0;
@@ -62,10 +60,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Brand />
           <NavTabs tabs={navTabs} />
           <div className="me">
-            <Link prefetch={false} href="/desk" className="bell" title="HR desk" aria-label={letters ? `HR desk, ${letters} letters waiting` : "HR desk"}>
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 3a2 2 0 0 0-2 2v2H5a2 2 0 0 0-2 2v3.5h7V11h4v1.5h7V9a2 2 0 0 0-2-2h-3V5a2 2 0 0 0-2-2h-4Zm0 2h4v2h-4V5ZM3 14v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4h-7v1.5h-4V14H3Z" fill="currentColor" /></svg>
-              {letters ? <span className="count">{letters > 9 ? "9+" : letters}</span> : null}
-            </Link>
             <Link prefetch={false} href="/notifications" className="bell" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm0 18a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 21Z" fill="currentColor" /></svg>
               {unread ? <span className="count">{unread > 9 ? "9+" : unread}</span> : null}
@@ -89,9 +83,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 ) : null}
                 {extra.length ? <div className="menu-links only-phone">{extra.map((t) => <Link prefetch={false} key={t.href} href={t.href}>{t.label}</Link>)}</div> : null}
                 <div className="menu-links">
-                  {runsDesk(u) ? <Link prefetch={false} href="/requests">Employee requests</Link> : null}
+                  {runsHr(u) ? <Link prefetch={false} href="/requests">Employee requests</Link> : null}
                   <Link prefetch={false} href="/room">Meeting room</Link>
-                  <Link prefetch={false} href="/desk">HR desk: letters, handbook, equipment</Link>
                   <Link prefetch={false} href="/profile">My profile &amp; photo</Link>
                   <Link prefetch={false} href="/directory">Team directory</Link>
                   <CustomizeButton className="menu-btn" />

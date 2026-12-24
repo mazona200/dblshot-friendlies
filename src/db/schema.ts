@@ -458,7 +458,7 @@ export const wishes = pgTable(
 );
 export type Wish = typeof wishes.$inferSelect;
 
-/** Monthly awards, decided on the 21st for the period that ended on the 20th (kind: early-bird, kudos, improved, night-owl). */
+/** Not used since awards were removed (Dec 2026); kept so past ones aren't dropped. Monthly awards, decided on the 21st for the period that ended on the 20th (kind: early-bird, kudos, improved, night-owl). */
 export const awards = pgTable(
   "awards",
   {
@@ -487,7 +487,8 @@ export type LetterContent = {
   issuedOn: string;
 };
 
-/** Employment letters: asked for by the employee, approved by HR, downloaded as a PDF. */
+/** Not used since the HR desk was removed (Dec 2026), like handbookTopics, equipment and documentDates below. Kept so no data is dropped.
+ * Employment letters: asked for by the employee, approved by HR, downloaded as a PDF. */
 export const letters = pgTable(
   "letters",
   {

@@ -4,7 +4,7 @@ import { SplitText } from "@/components/motion";
 import { redirect } from "next/navigation";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireUser, seesEveryone } from "@/lib/auth";
+import { requireUser, seesEveryone, runsHr } from "@/lib/auth";
 import { allAdjustments, balanceFor, getSettings, usageFor, usersById } from "@/lib/data";
 import { cairoDate, countWorkingDays, fmtDays, fmtN, fmtRange, fmtStamp } from "@/lib/time";
 import { LEAVE_TYPES, STATUS_CLASS, STATUS_LABEL, leaveTypeOf } from "@/lib/leave";
@@ -14,7 +14,6 @@ import { documentsFor } from "@/lib/files";
 import { avatarUrl } from "@/lib/files";
 import { Trail } from "@/components/Trail";
 import { teamsOf } from "@/lib/teams";
-import { runsDesk } from "@/lib/desk";
 import { addDays } from "@/lib/time";
 
 const FILTERS = [
@@ -74,7 +73,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           <SplitText text="Team" />
         </div>
         <div className="row-wrap">
-          {runsDesk(u) ? <Link prefetch={false} href="/requests" transitionTypes={["nav-forward"]} className="btn">Requests by employee</Link> : null}
+          {runsHr(u) ? <Link prefetch={false} href="/requests" transitionTypes={["nav-forward"]} className="btn">Requests by employee</Link> : null}
           <Link prefetch={false} href="/teams" transitionTypes={["nav-forward"]} className="btn">Manage teams</Link>
         </div>
       </div>

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { bookRoom, cancelRoom } from "@/app/room-actions";
 import { freeGaps, ROOM_LENGTHS, ROOM_STEP } from "@/lib/room-shared";
 import { cairoMinutes, clock12, fmtDuration } from "@/lib/time";
-import { ConfirmButton } from "./Desk";
 import { ActionForm, Submit } from "./forms";
 
 type Day = { date: string; top: string; num: number; label: string; off: boolean };
@@ -58,7 +57,7 @@ export function MeetingRoom({ days, bookings, hours, minute, canCancelAll }: { d
         ))}
       </div>
 
-      <div className="desk-two">
+      <div className="room-two">
         <section className="card block">
           <div className="block-head"><h2>{day.label}</h2>{day.off ? <span className="muted">Day off</span> : null}</div>
           {rows.length ? (
@@ -111,4 +110,9 @@ export function MeetingRoom({ days, bookings, hours, minute, canCancelAll }: { d
       </div>
     </>
   );
+}
+
+/** A remove button that asks first. */
+function ConfirmButton({ children, ask }: { children: React.ReactNode; ask: string }) {
+  return <button type="submit" className="btn sm" onClick={(e) => { if (!confirm(ask)) e.preventDefault(); }}>{children}</button>;
 }

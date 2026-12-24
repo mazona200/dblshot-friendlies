@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireUser, roleLabel, tracksAttendance } from "@/lib/auth";
+import { requireUser, roleLabel, tracksAttendance, runsHr } from "@/lib/auth";
 import { adjustmentsFor, allUsers, balanceFor, getSettings } from "@/lib/data";
-import { runsDesk } from "@/lib/desk";
 import { avatarUrl, documentsFor } from "@/lib/files";
 import { KINDS, requestHistory, STATES, type Entry, type State } from "@/lib/history";
 import { isPending, STATUS_LABEL } from "@/lib/leave";
@@ -23,7 +22,7 @@ const countBy = (list: Entry[], s: State) => list.filter((e) => e.state === s).l
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireUser();
-  if (!runsDesk(me)) redirect("/");
+  if (!runsHr(me)) redirect("/");
   const sp = await searchParams;
   const [people, s] = await Promise.all([allUsers(), getSettings()]);
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -148,7 +147,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                     {who ? null : <td className="wide"><Link prefetch={false} href={href({ user: p.id, status: "" })} className="req-who"><Person name={p.name} small photo={avatarUrl(p)} /></Link></td>}
                     <td data-label="Requested">{sentDay(e.sentAt)}<small>{sentTime(e.sentAt)}</small></td>
                     <td data-label="Type"><span className="rq-type" data-t={e.kind}>{KINDS[e.kind]}</span></td>
-                    <td data-label={e.of === "letter" ? "For" : "Period"} className="rq-period">
+                    <td data-label="Period" className="rq-period">
                       <b dir="auto">{w.period}</b>
                       {note(e) ? <small dir="auto">{note(e)}</small> : null}
                       {doc && e.of === "leave" ? <RequestDoc id={e.row.id} doc={doc} canEdit={false} sick={e.kind === "sick"} /> : null}
@@ -170,15 +169,12 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   );
 }
 
-/** What it's for (the days, or who the letter is for) and how much of it. */
+/** The days it's for, and how much of them. */
 function what(e: Entry, rules: DayRules): { period: string; amount: string } {
   if (e.of === "leave") return { period: fmtRange(e.row.startDate, e.row.endDate), amount: e.row.half ? "Half day" : fmtDays(countWorkingDays(e.row.startDate, e.row.endDate, false, rules)) };
   if (e.of === "early") return { period: fmtDate(e.row.workDate), amount: fmtDuration(e.row.minutes) };
-  if (e.of === "fix") {
-    const times = [e.row.inTime ? `In ${fmtClock(e.row.inTime)}` : "", e.row.outTime ? `Out ${fmtClock(e.row.outTime)}` : ""].filter(Boolean).join(", ");
-    return { period: fmtDate(e.row.workDate), amount: times || "–" };
-  }
-  return { period: e.row.addressedTo ?? "To whom it may concern", amount: "–" };
+  const times = [e.row.inTime ? `In ${fmtClock(e.row.inTime)}` : "", e.row.outTime ? `Out ${fmtClock(e.row.outTime)}` : ""].filter(Boolean).join(", ");
+  return { period: fmtDate(e.row.workDate), amount: times || "–" };
 }
 
 const note = (e: Entry) => (e.of === "fix" ? e.row.reason : e.row.note);

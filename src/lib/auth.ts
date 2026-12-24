@@ -66,6 +66,8 @@ export async function requireUser(opts: { allowMustChange?: boolean } = {}) {
 // ---- roles ----
 /** CEO, HR and admins see everyone's requests, attendance and payroll. */
 export const seesEveryone = (u: User) => u.isAdmin || u.isCeo || u.isHr || u.isOwner;
+/** HR and admins: every employee's requests, and anyone's meeting room booking. */
+export const runsHr = (u: Pick<User, "isHr" | "isAdmin">) => u.isHr || u.isAdmin;
 export const roleLabel = (u: Pick<User, "isAdmin" | "isCeo" | "isHr"> & { isOwner?: boolean; isIntern?: boolean }) =>
   u.isOwner ? "Owner" : u.isCeo ? "CEO" : u.isHr ? "HR" : u.isAdmin ? "Admin" : u.isIntern ? "Intern" : "Team";
 /** False for the owner and anyone marked "no attendance": they never punch in and aren't counted. */

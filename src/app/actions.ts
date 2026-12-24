@@ -36,7 +36,6 @@ import { normalizePrefs } from "@/lib/prefs";
 import { isWorkingDay as isWorkingDayISO } from "@/lib/time";
 import { addDays as addDaysISO, cairoDate, cairoStamp, countWorkingDays, DAY, fmtRange, isISO, toT } from "@/lib/time";
 import { hrIds, notify } from "@/lib/notify";
-import { equipmentToReturn } from "@/lib/desk";
 import { APNS_PREFIX, FCM_PREFIX, sendPush } from "@/lib/push";
 import { DOC_MAX, DOC_TYPES, PHOTO_MAX, PHOTO_TYPES, readUpload } from "@/lib/files";
 import type { LeaveRequest } from "@/db/schema";
@@ -506,8 +505,6 @@ export async function updatePerson(_: ActionState, fd: FormData): Promise<Action
   }).where(eq(schema.users.id, id));
   if (!active) {
     await db.delete(schema.sessions).where(eq(schema.sessions.userId, id));
-    const back = await equipmentToReturn(id);
-    if (back.length) return done(`Saved. They still have to give back: ${back.map((e) => e.name).join(", ")}.`);
   }
   return done("Saved.");
 }

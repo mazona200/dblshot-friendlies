@@ -4,7 +4,7 @@ import { tracksAttendance } from "./auth";
 import { getSettings, lateBy, punchesInRange, requestsInRange } from "./data";
 import { celebrationsFrom, pendingEarlyLeaves } from "./social";
 import { dailyQuote } from "./daily-quotes";
-import { AWARDS, computeAwards, nextQuoteToSend } from "./extras";
+import { nextQuoteToSend } from "./extras";
 import { dailyReads, newsToSend, TOPIC_EMOJI } from "./reads";
 import { notify } from "./notify";
 import { normalizePrefs, type Alerts } from "./prefs";
@@ -16,8 +16,6 @@ import { getWeather, weatherHeadsUp } from "./weather";
 import { payrollFor } from "./payroll";
 import { COVER_BY_DAY } from "./attendance";
 import { arDuration } from "./greeting";
-import { documentsEnding } from "./desk";
-import { DOCUMENTS, documentKind } from "./desk-shared";
 
 /**
  * The scheduled notifications. Runs every 15 minutes (Vercel Hobby schedules arrive up to
@@ -112,23 +110,6 @@ export async function runAlerts(now = new Date()) {
     }
   }
 
-  // Monthly awards: on the 21st at 10:00, for the period that ended on the 20th (up to the 25th if a run was missed).
-  // Sent once per period, to everyone who wants team news.
-  const awardDay = Number(today.slice(8));
-  if (awardDay > PERIOD_END_DAY && awardDay <= PERIOD_END_DAY + 5 && minute >= 10 * 60 && minute < 14 * 60) {
-    const month = shiftMonth(periodOf(today), -1);
-    if (await once(`awards:${month}`)) {
-      const won = await computeAwards(month, people.map((p) => p.u));
-      if (won.length) {
-        await db.insert(schema.awards).values(won.map((w) => ({ month, ...w }))).onConflictDoNothing();
-        const line = won.map((w) => `${AWARDS[w.kind].emoji} ${people.find((p) => p.u.id === w.userId)?.u.name.split(" ")[0] ?? "?"}`).join("  ");
-        await sendPush(wants("team"), { title: `🏆 Awards for ${fmtPeriod(month)} are in`, body: line, href: "/?tab=team", tag: "awards" });
-        for (const w of won) await notify([w.userId], { title: `${AWARDS[w.kind].emoji} You won ${AWARDS[w.kind].title}!`, body: `${w.detail}. It's on your profile now.`, href: "/profile", tone: "good" });
-      }
-      sent.push(`awards ${month} → ${won.length}`);
-    }
-  }
-
   // Calendar reminders: at their time (schedules can run up to 15 minutes late), or at 9:00 for all-day ones.
   const due = await db.select().from(schema.reminders).where(eq(schema.reminders.date, today));
   for (const r of due) {
@@ -179,25 +160,6 @@ export async function runAlerts(now = new Date()) {
         tone: "action",
       });
       sent.push(`req-wait ${approver} → ${names.length}`);
-    }
-  }
-
-  // Contracts, probation periods and IDs ending within a month: HR hears once per date, all together.
-  // Changing the date (a renewal) makes it a new date, so it's announced again a month before that one.
-  if (working && minute >= 9 * 60 + 30 && minute < 16 * 60) {
-    const hr = people.filter((p) => p.u.isHr);
-    const to = (hr.length ? hr : people.filter((p) => p.u.isAdmin)).map((p) => p.u.id);
-    const fresh: Awaited<ReturnType<typeof documentsEnding>> = [];
-    if (to.length) for (const x of await documentsEnding(today)) if (await once(`document:${x.doc.id}:${x.doc.endsOn}`)) fresh.push(x);
-    if (fresh.length) {
-      const line = (x: (typeof fresh)[number]) => `${x.user.name}'s ${DOCUMENTS[documentKind(x.doc.kind)].what} ends on ${fmtDate(x.doc.endsOn, { year: "numeric" })}`;
-      await notify(to, {
-        title: fresh.length === 1 ? "📅 Ending within a month" : `📅 ${fresh.length} dates ending within a month`,
-        body: fresh.map(line).join("\n").slice(0, 900),
-        href: "/desk?tab=dates",
-        tone: "action",
-      });
-      sent.push(`documents ${fresh.length} → ${to.length}`);
     }
   }
 

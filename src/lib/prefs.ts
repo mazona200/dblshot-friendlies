@@ -14,7 +14,6 @@ export const CARDS = {
   celebrate: "Birthdays & anniversaries",
   mood: "Mood check-in",
   quote: "Quote of the day",
-  awards: "Monthly awards",
 } as const;
 export type CardId = keyof typeof CARDS;
 const CARD_IDS = Object.keys(CARDS) as CardId[];
@@ -74,7 +73,7 @@ export const DEFAULT_PREFS: Prefs = {
   nickname: "",
   // On phones the two columns stack left then right: punch, request, what you sent, then the rest.
   left: ["today", "punch", "request", "requests"],
-  right: ["balance", "mood", "celebrate", "quote", "week", "inToday", "off", "awards", "breakroom", "holidays"],
+  right: ["balance", "mood", "celebrate", "quote", "week", "inToday", "off", "breakroom", "holidays"],
   hidden: [],
   alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true, quote: true },
   autoPunch: false,
