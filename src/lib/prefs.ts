@@ -18,9 +18,9 @@ export const CARDS = {
 export type CardId = keyof typeof CARDS;
 const CARD_IDS = Object.keys(CARDS) as CardId[];
 
-export const THEMES = { dark: "Dark", light: "Light", auto: "Match my device" } as const;
+export const THEMES = { light: "Light", dark: "Dark", auto: "Match my device" } as const;
 export const ACCENTS = {
-  gold: { label: "Dblshot gold", color: "#E3BD58" },
+  gold: { label: "Dblshot gold", color: "#FCB912" },
   teal: { label: "Teal", color: "#1FA38A" },
   coral: { label: "Coral", color: "#F2705A" },
   violet: { label: "Violet", color: "#8B6CDB" },
@@ -48,12 +48,7 @@ export type Prefs = {
   alerts: Alerts;
   /** Punch in automatically when the app opens at the office on a working morning. */
   autoPunch: boolean;
-  /** Which design these choices were saved under. Older saves start on the new dark look. */
-  look: typeof LOOK;
 };
-
-/** Raise when a redesign should reset everyone's light/dark choice once. */
-export const LOOK = 2;
 
 /** Which push notifications a person wants. */
 export type Alerts = { prayer: boolean; punch: boolean; weather: boolean; team: boolean; weekly: boolean; news: boolean; quote: boolean };
@@ -68,7 +63,7 @@ export const ALERTS: Record<keyof Alerts, { label: string; hint: string }> = {
 };
 
 export const DEFAULT_PREFS: Prefs = {
-  theme: "dark",
+  theme: "light",
   accent: "gold",
   bg: "plain",
   text: "md",
@@ -82,7 +77,6 @@ export const DEFAULT_PREFS: Prefs = {
   hidden: [],
   alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true, quote: true },
   autoPunch: false,
-  look: LOOK,
 };
 
 const pick = <T extends Record<string, unknown>>(opts: T, v: unknown, d: keyof T): keyof T =>
@@ -106,7 +100,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     seen.add(id);
   }
   return {
-    theme: r.look === LOOK ? pick(THEMES, r.theme, DEFAULT_PREFS.theme) : DEFAULT_PREFS.theme,
+    theme: pick(THEMES, r.theme, DEFAULT_PREFS.theme),
     accent: pick(ACCENTS, r.accent, DEFAULT_PREFS.accent),
     bg: pick(BACKGROUNDS, r.bg, DEFAULT_PREFS.bg),
     text: pick(TEXT_SIZES, r.text, DEFAULT_PREFS.text),
@@ -119,7 +113,6 @@ export function normalizePrefs(raw: unknown): Prefs {
     hidden: ids(r.hidden) ?? [],
     alerts: normAlerts(r.alerts),
     autoPunch: r.autoPunch === true,
-    look: LOOK,
   };
 }
 

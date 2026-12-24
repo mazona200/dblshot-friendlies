@@ -19,7 +19,6 @@ import { AddToCalendar } from "@/components/CalendarSync";
 import { RequestDoc } from "@/components/DocUpload";
 import { documentsFor } from "@/lib/files";
 import { internLeaveFrom, opensLater, recentAnnouncements } from "@/lib/data";
-import { Donut, StatTiles } from "@/components/StatTiles";
 import { Trail } from "@/components/Trail";
 import { AppBanner, PushNudge } from "@/components/pwa";
 import { getDb, schema } from "@/db";
@@ -136,9 +135,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     other: "Explain in the note",
   };
 
-  const board = todayRows(team.filter(tracksAttendance), todayPunches, upcoming.filter((r) => r.startDate <= today && r.endDate >= today));
-  const working = board.filter((r) => r.id !== u.id && (r.state === "in" || r.state === "wfh")).map((r) => ({ id: r.id, name: r.name, photo: r.photo }));
-
   return (
     <div className="stack-lg">
       <AppBanner />
@@ -167,17 +163,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         </div>
       </div>
 
-      {monthSum ? (
-        <StatTiles
-          inAt={todays[0] ? cairoTime(todays[0].inAt) : null}
-          late={todays[0] ? lateBy(todays[0].inAt, s, u) : 0}
-          outAt={!current && todays.at(-1)?.outAt ? cairoTime(todays.at(-1)!.outAt!) : null}
-          onTime={monthSum.onTimeRate}
-          days={monthSum.present}
-          since={fmtDate(periodBounds(period).from, { weekday: undefined, year: undefined })}
-        />
-      ) : null}
-
       {fresh.length ? (
         <Link prefetch={false} href="/announcements" className="ann-home" transitionTypes={["nav-forward"]}>
           <span className="ann-home-ico" aria-hidden="true">📣</span>
@@ -190,7 +175,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         </Link>
       ) : null}
 
-      <HomeGrid initialTab={homeTab} working={working} cards={{
+      <HomeGrid initialTab={homeTab} cards={{
         today: (
           <Suspense fallback={<div className="card block a-today"><div className="widgets"><section className="wg"><span className="wg-label">Weather</span></section><section className="wg"><span className="wg-label">Next prayer</span></section></div></div>}>
             <TodayWidgets />
@@ -255,7 +240,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           <div className="bal-top">
             <span className={"bal-num num" + (left < 0 ? " over" : "")}><CountUp value={left} decimals={Number.isInteger(left) ? 0 : 1} /></span>
             <span className="bal-of">days left<small>of {fmtN(total)} this year</small></span>
-            {total > 0 ? <Donut pct={Math.round((Math.max(0, left) / total) * 100)} label="left" /> : null}
           </div>
           <div className="pips" aria-hidden="true">{pips.map((c, i) => <i key={i} className={"pip " + c} style={{ "--i": i } as React.CSSProperties} />)}</div>
           <div className="legend" aria-hidden="true">
@@ -328,7 +312,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           {earlier.length ? <><span className="label">Earlier</span><RequestList items={earlier} people={people} /></> : null}
         </div>
         ),
-        inToday: <TodayBoard rows={board} meId={u.id} />,
+        inToday: <TodayBoard rows={todayRows(team.filter(tracksAttendance), todayPunches, upcoming.filter((r) => r.startDate <= today && r.endDate >= today))} meId={u.id} />,
         off: (
         <div className="card block a-off">
           <div className="block-head"><h2>Who&apos;s out</h2><span className="label">Next 30 days</span></div>

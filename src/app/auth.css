@@ -105,7 +105,7 @@
 .pw-wrap input { width: 100%; padding-right: 76px; }
 .pw-eye {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  border: 0; background: color-mix(in srgb, var(--navy) 8%, transparent); color: var(--navy-text);
+  border: 0; background: color-mix(in srgb, var(--navy) 8%, transparent); color: var(--navy);
   font: inherit; font-weight: 700; font-size: .8rem; padding: 7px 12px; border-radius: 999px; cursor: pointer;
 }
 .pw-eye:hover { background: color-mix(in srgb, var(--navy) 14%, transparent); }
