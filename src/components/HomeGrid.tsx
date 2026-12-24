@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CardId } from "@/lib/prefs";
 import { usePrefs } from "./Prefs";
 import { SplitText } from "./motion";
@@ -13,13 +13,19 @@ function rememberTab(t: TabId) {
 }
 
 /** Lays out the home cards in the person's chosen columns and order, live. On phones: punch first, then tabs. */
-export function HomeGrid({ cards, initialTab = "today" }: { cards: Partial<Record<CardId, React.ReactNode>>; initialTab?: TabId }) {
+export function HomeGrid({ cards, initialTab = "today", activity }: { cards: Partial<Record<CardId, React.ReactNode>>; initialTab?: TabId; activity?: React.ReactNode }) {
   const { prefs } = usePrefs();
   const [tab, setTab] = useState<TabId>(initialTab);
   // Remembered in a cookie so the server opens Home on the same tab next time (no flash).
   const pick = (t: TabId) => { setTab(t); rememberTab(t); };
+  // Coming from another page through the punch button: the card arrives after the browser looked for it.
+  useEffect(() => {
+    if (window.location.hash !== "#punch") return;
+    const t = setTimeout(() => document.getElementById("punch")?.scrollIntoView({ block: "start" }), 120);
+    return () => clearTimeout(t);
+  }, []);
   const shown = (id: CardId) => !prefs.hidden.includes(id) && cards[id];
-  const col = (ids: CardId[]) => ids.filter(shown).map((id) => <div key={id} className="home-card" data-card={id} data-group={groupOf(id)}>{cards[id]}</div>);
+  const col = (ids: CardId[]) => ids.filter(shown).map((id) => <div key={id} className="home-card" data-card={id} data-group={groupOf(id)}>{cards[id]}{id === "punch" ? activity : null}</div>);
   const left = col(prefs.left);
   const right = col(prefs.right);
   const tabs = TABS.filter((t) => t.cards.some((id) => shown(id)));
@@ -38,8 +44,8 @@ export function HomeGrid({ cards, initialTab = "today" }: { cards: Partial<Recor
   );
 }
 
-/** "Good morning, <nickname or first name>." */
-export function Greeting({ part, firstName }: { part: string; firstName: string }) {
+/** "What's up, <nickname or first name>!" */
+export function Greeting({ firstName }: { firstName: string }) {
   const { prefs } = usePrefs();
-  return <SplitText text={`${part}, ${prefs.nickname || firstName}.`} />;
+  return <SplitText text={`What's up, ${prefs.nickname || firstName}!`} />;
 }

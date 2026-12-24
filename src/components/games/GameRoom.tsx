@@ -8,6 +8,7 @@ import { saveGameScore } from "@/app/actions";
 import { GAMES, type GameId, type Metrics } from "@/lib/games";
 import { GAME_COMPONENTS } from "./Games";
 import { emitToast } from "../toast";
+import { BREAK_TOTAL, mmss, readBreak, saveBreak, type BreakDay } from "@/lib/breakTimer";
 
 type GameCard = { id: GameId; best: string | null; playsToday: number };
 type Result = Awaited<ReturnType<typeof saveGameScore>>;
@@ -114,15 +115,6 @@ export function GameRoom({ games, pick, scoringLeft }: { games: GameCard[]; pick
     </>
   );
 }
-
-const BREAK_TOTAL = 30 * 60; // seconds of break per day
-const breakKey = () => `break-day:${new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" })}`;
-type BreakDay = { used: number; since: number | null };
-const readBreak = (): BreakDay => {
-  try { return (JSON.parse(localStorage.getItem(breakKey()) ?? "null") as BreakDay | null) ?? { used: 0, since: null }; } catch { return { used: 0, since: null }; }
-};
-const saveBreak = (b: BreakDay) => { try { localStorage.setItem(breakKey(), JSON.stringify(b)); } catch {} };
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 /**
  * Today's break: 30 minutes in total. Start and pause it as often as you like; it shows how much is left.

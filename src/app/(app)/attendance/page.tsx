@@ -4,7 +4,7 @@ import { requireUser, seesEveryone, tracksAttendance } from "@/lib/auth";
 import { allTeams, teamsOf } from "@/lib/teams";
 import { redirect } from "next/navigation";
 import { activeUsers, buildDays, getSettings, punchesFor, punchesInRange, punchMinutes, requestsFor, requestsInRange, lateBy, PLACE_LABEL } from "@/lib/data";
-import { cairoDate, cairoTime, cairoTime24, fmtClock, fmtDate, fmtDuration, fmtHours, fmtMonth, isMonth, isWorkingDay, periodBounds, periodOf, fmtPeriod, shiftMonth } from "@/lib/time";
+import { cairoDate, cairoTime, cairoTime24, fmtClock, fmtDate, fmtDuration, fmtHours, fmtMonth, isMonth, isRealDay, isWorkingDay, periodBounds, periodOf, fmtPeriod, shiftMonth } from "@/lib/time";
 import { LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
 import { Person } from "@/components/Brand";
 import { FixPunch } from "@/components/FixPunch";
@@ -18,8 +18,10 @@ import { AttendanceFilter } from "@/components/AttendanceFilter";
 import { earlyLeavesInRange, excusesOf } from "@/lib/social";
 import { EarlyLeaveCard } from "@/components/EarlyLeave";
 import { MonthGrid } from "@/components/MonthGrid";
+import { ActivityCard, CalIcon, DayStrip } from "@/components/Overview";
+import { activityFrom } from "@/lib/activity";
 
-export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string; user?: string; team?: string }> }) {
+export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string; user?: string; team?: string; day?: string }> }) {
   const [me, sp, s, active] = await Promise.all([requireUser(), searchParams, getSettings(), activeUsers()]);
   const today = cairoDate();
   const month = isMonth(sp.month) ? sp.month : periodOf(today);
@@ -68,6 +70,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const joined = cairoDate(target.createdAt);
   const summary = summarizeMonth(days, s, today, joined, earlyOf(target.id));
   const isThisMonth = month === periodOf(today);
+  // The day picked in the strip: from the link, else today (or the period's last day when looking back).
+  const day = isRealDay(sp.day) && sp.day >= from && sp.day <= to ? sp.day : isThisMonth ? today : to;
+  const results = activityFrom(days.filter((d) => d.date === day), s).reverse();
+  const dayHref = (d: string) => `/attendance?month=${periodOf(d)}&day=${d}${everyone ? `&user=${target.id}` : ""}`;
   const todayInfo = isThisMonth ? todayStatus(days.find((d) => d.date === today), s) : null;
 
   // Today board for people who can see others
@@ -108,8 +114,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     <div className="stack-lg">
       <div className="view-head">
         <div className="titles">
-          <span className="label">Attendance · {fmtPeriod(month)}</span>
-          <SplitText text={showAll ? (teamFilter ? (teamFilter === "none" ? "No team" : teamFilter) : "Everyone") : target.id === me.id ? "Your punches" : target.name} />
+          <span className="label">{showAll ? "Everyone's attendance" : target.id === me.id ? "View your attendance details" : "Attendance history"}</span>
+          <SplitText text={showAll ? (teamFilter ? (teamFilter === "none" ? "No team" : teamFilter) : "Everyone") : target.id === me.id ? "Attendance history" : target.name} />
         </div>
         <div className="month-step">
           <Link prefetch={false} className="btn" href={q(shiftMonth(month, -1))} aria-label="Previous period">‹</Link>
@@ -200,6 +206,14 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         </>
       ) : (
         <>
+          <section className="stack" aria-label="Select a day">
+            <div className="block-head"><h2>Select date</h2><span className="date-pill"><CalIcon />{fmtDate(day, { year: "numeric" })}</span></div>
+            <DayStrip day={day} today={today} href={dayHref} />
+          </section>
+          <section className="stack" aria-label="Punches that day">
+            <div className="block-head"><h2>Result by date</h2><a className="more-link" href={`#d-${day}`}>Day details</a></div>
+            {results.length ? <ul className="acts">{results.map((r) => <ActivityCard key={r.key} a={r} />)}</ul> : <p className="act-none">{day > today ? "This day hasn't come yet." : "No punches on this day."}</p>}
+          </section>
           {todayInfo ? <TodayCard t={todayInfo} self={target.id === me.id} name={target.name} workStart={s.workStart} grace={s.graceMinutes} today={today} /> : null}
           <MonthCard m={summary} label={`${fmtPeriod(month)}${isThisMonth ? " so far" : ""}`} />
           {isThisMonth && target.id === me.id && meTracked ? (

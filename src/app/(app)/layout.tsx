@@ -45,9 +45,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Phones get the four most-used destinations at the bottom; the rest live in the account menu.
   const find = (href: string) => tabs.find((t) => t.href === href) ?? tabs.find((t) => t.href === "/announcements")!;
   const breakTab: Tab = { href: "/break", label: "Break", icon: "spark" };
-  const bottom: Tab[] = approver
-    ? [find("/"), find("/attendance"), find("/approvals"), breakTab, { href: "/notifications", label: "Alerts", icon: "bell", count: unread }]
-    : [find("/"), find("/calendar"), find("/attendance"), breakTab, { href: "/notifications", label: "Alerts", icon: "bell", count: unread }];
+  const alerts: Tab = { href: "/notifications", label: "Alerts", icon: "bell", count: unread };
+  // People who punch get the punch button in the middle (alerts stay on the bell at the top).
+  const punch: Tab = { href: "/#punch", label: "Punch in or out", icon: "scan" };
+  const bottom: Tab[] = tracksAttendance(u)
+    ? approver
+      ? [find("/"), find("/attendance"), punch, find("/approvals"), breakTab]
+      : [find("/"), find("/calendar"), punch, find("/attendance"), breakTab]
+    : approver
+      ? [find("/"), find("/attendance"), find("/approvals"), breakTab, alerts]
+      : [find("/"), find("/calendar"), find("/attendance"), breakTab, alerts];
   // Admin pages live in the account menu, so the top bar fits on one row.
   const adminLinks = tabs.filter((t) => t.href === "/people" || t.href === "/settings");
   const navTabs = tabs.filter((t) => !adminLinks.includes(t));
@@ -65,9 +72,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               {unread ? <span className="count">{unread > 9 ? "9+" : unread}</span> : null}
             </Link>
             <details className="menu">
-              <summary aria-label="Account menu">
+              <summary aria-label="Menu">
+                <span className="grid-ico" aria-hidden="true"><i /><i /><i /><i /></span>
                 <Avatar name={u.name} photo={avatarUrl(u)} />
-                <span className="who">{u.name}</span>
+                <span className="who">{u.name}<small>{u.title || roleLabel(u)}</small></span>
                 {signups ? <span className="count" aria-label={`${signups} waiting for approval`}>{signups}</span> : null}
               </summary>
               <div className="menu-pop">
@@ -96,6 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 </div>
               </div>
             </details>
+            <Link prefetch={false} href="/profile" className="me-photo" aria-label="My profile"><Avatar name={u.name} photo={avatarUrl(u)} /></Link>
           </div>
         </div>
       </header>

@@ -18,7 +18,9 @@ import { CancelRequest } from "@/components/CancelRequest";
 import { AddToCalendar } from "@/components/CalendarSync";
 import { RequestDoc } from "@/components/DocUpload";
 import { documentsFor } from "@/lib/files";
-import { internLeaveFrom, opensLater, recentAnnouncements } from "@/lib/data";
+import { PLACE_LABEL, internLeaveFrom, opensLater, recentAnnouncements } from "@/lib/data";
+import { Donut, Overview, PunchMap, RecentActivity } from "@/components/Overview";
+import { activityFrom } from "@/lib/activity";
 import { Trail } from "@/components/Trail";
 import { AppBanner, PushNudge } from "@/components/pwa";
 import { getDb, schema } from "@/db";
@@ -66,8 +68,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const period = periodOf(today);
   const excused = excusesOf(early.rows);
   const monthPunches = tracksAttendance(u) ? await punchesFor(u.id, periodBounds(period).from, today) : [];
+  const monthDays = buildDays(period, monthPunches, mine, s, u, excused.late);
+  const todayRow = monthDays.find((d) => d.date === today);
+  const activity = activityFrom(monthDays, s).slice(0, 3);
   const monthSum = tracksAttendance(u)
-    ? summarizeMonth(buildDays(period, monthPunches, mine, s, u, excused.late), s, today, cairoDate(u.createdAt), excused.early)
+    ? summarizeMonth(monthDays, s, today, cairoDate(u.createdAt), excused.early)
     : null;
   const lateCover = monthSum && monthSum.lateTotal > 0 ? { late: monthSum.lateTotal, covered: Math.min(monthSum.lateTotal, monthSum.overtime) } : null;
   const hasPushDevice = (await (await getDb()).select({ id: schema.pushSubscriptions.id }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).limit(1)).length > 0;
@@ -135,14 +140,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     other: "Explain in the note",
   };
 
+  const board = todayRows(team.filter(tracksAttendance), todayPunches, upcoming.filter((r) => r.startDate <= today && r.endDate >= today));
+
   return (
     <div className="stack-lg">
       <AppBanner />
       <PushNudge hasDevice={hasPushDevice} />
       <div className="hello">
         <div className="hello-text">
-          <span className="label">{dateLabel}</span>
-          <Greeting part={part} firstName={u.name.split(" ")[0]} />
+          <span className="label">{part}, it&apos;s {dateLabel}</span>
+          <Greeting firstName={u.name.split(" ")[0]} />
         </div>
         <div className="hello-side">
         <CustomizeButton className="btn" />
@@ -163,6 +170,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         </div>
       </div>
 
+      {monthSum ? (
+        <Overview
+          today={today}
+          first={todays[0] ? { at: cairoTime(todays[0].inAt), late: todayRow?.late ?? 0 } : null}
+          out={!current && todays.at(-1)?.outAt ? cairoTime(todays.at(-1)!.outAt!) : null}
+          working={!!current}
+          overtime={monthSum.overtime}
+          since={fmtDate(periodBounds(period).from, { weekday: undefined, year: undefined })}
+        />
+      ) : null}
+
       {fresh.length ? (
         <Link prefetch={false} href="/announcements" className="ann-home" transitionTypes={["nav-forward"]}>
           <span className="ann-home-ico" aria-hidden="true">📣</span>
@@ -175,14 +193,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         </Link>
       ) : null}
 
-      <HomeGrid initialTab={homeTab} cards={{
+      <HomeGrid initialTab={homeTab} activity={monthSum ? <RecentActivity items={activity} /> : null} cards={{
         today: (
           <Suspense fallback={<div className="card block a-today"><div className="widgets"><section className="wg"><span className="wg-label">Weather</span></section><section className="wg"><span className="wg-label">Next prayer</span></section></div></div>}>
             <TodayWidgets />
           </Suspense>
         ),
         punch: !tracks ? null : (
-        <div className="card a-punch">
+        <div className="card a-punch" id="punch">
+          <PunchMap place={current ? PLACE_LABEL[current.inPlace] ?? "Location saved" : "Checked at punch-in"} label={current ? "In since" : "Starts"} time={current ? cairoTime(current.inAt) : fmtClock(s.workStart)} />
           <PunchCard
             current={current ? { inAt: current.inAt.toISOString(), inTime: cairoTime(current.inAt), place: current.inPlace } : null}
             sessions={todays.filter((p) => p.outAt).map((p) => `${cairoTime(p.inAt)}–${cairoTime(p.outAt)}`)}
@@ -240,6 +259,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           <div className="bal-top">
             <span className={"bal-num num" + (left < 0 ? " over" : "")}><CountUp value={left} decimals={Number.isInteger(left) ? 0 : 1} /></span>
             <span className="bal-of">days left<small>of {fmtN(total)} this year</small></span>
+            {total > 0 ? <Donut pct={Math.round((Math.max(0, left) / total) * 100)} label="left" /> : null}
           </div>
           <div className="pips" aria-hidden="true">{pips.map((c, i) => <i key={i} className={"pip " + c} style={{ "--i": i } as React.CSSProperties} />)}</div>
           <div className="legend" aria-hidden="true">
@@ -312,7 +332,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           {earlier.length ? <><span className="label">Earlier</span><RequestList items={earlier} people={people} /></> : null}
         </div>
         ),
-        inToday: <TodayBoard rows={todayRows(team.filter(tracksAttendance), todayPunches, upcoming.filter((r) => r.startDate <= today && r.endDate >= today))} meId={u.id} />,
+        inToday: <TodayBoard rows={board} meId={u.id} />,
         off: (
         <div className="card block a-off">
           <div className="block-head"><h2>Who&apos;s out</h2><span className="label">Next 30 days</span></div>

@@ -139,8 +139,6 @@ details.menu[open] .menu-pop { animation: menu-in .22s var(--ease-out); transfor
    ===================================================================== */
 /* Solid bars instead of blurring the page that scrolls under them. */
 .top, .bottom-nav, .person-form .form-foot { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.top { background: var(--bg) !important; }
-.bottom-nav { background: var(--surface, #fff) !important; }
 .person-form .form-foot { background: var(--surface) !important; }
 dialog.sheet::backdrop, dialog.stage::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* Endless glows animated box-shadow (a repaint every frame): play once instead. */

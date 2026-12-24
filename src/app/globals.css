@@ -26,20 +26,6 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0D1529; --surface: #142039; --surface-2: #1B2A4A; --line: #2A3B62;
-    --fg: #EEF0E4; --muted: #A2A9BC;
-    --label: #FCB912;
-    --ok: #8FD49B; --ok-soft: #1A3A2A; --warn: #FFCB5C; --warn-soft: #3A2E10;
-    --bad: #FF9C8A; --bad-soft: #42211F; --idle: #A2A9BC; --idle-soft: #243252;
-    --t-annual: #8FA8E8; --t-casual: #FCB912; --t-sick: #FF8E7A;
-    --t-unpaid: #A2A9BC; --t-wfh: #5FCDB6; --t-other: #C3A6F0;
-    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 14px 32px -18px rgba(0,0,0,.7);
-    color-scheme: dark;
-  }
-}
-
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
@@ -69,7 +55,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .brand .mark { width: 34px; height: 34px; flex: none; }
 .brand .word { height: 22px; width: auto; display: block; }
 .brand .word-dark { display: none; }
-@media (prefers-color-scheme: dark) { .brand .word-light { display: none; } .brand .word-dark { display: block; } }
 .brand .sep { width: 1px; height: 24px; background: var(--line); }
 .brand .prod { font-family: var(--f-display); font-weight: 800; font-size: 1.1rem; letter-spacing: -0.03em; }
 @media (max-width: 460px) { .brand .word { height: 17px; } .brand .mark { width: 28px; height: 28px; } }
@@ -684,31 +669,7 @@ dialog.sheet .slip { border: 0; box-shadow: none; border-radius: 0; }
    ===================================================================== */
 .app-shell { min-height: 100vh; min-height: 100dvh; background-color: var(--bg); color: var(--fg); }
 
-/* dark theme (and "match my device") */
-.app-shell[data-theme="dark"] {
-  --bg: #0F1424; --surface: #171D30; --surface-2: #1E2539; --line: #2A3249; --fg: #EEF0F6; --muted: #9AA1B5;
-  --label: var(--gold); --ok: #6FD08A; --ok-soft: #173225; --warn: #FFCB5C; --warn-soft: #3A2E10; --bad: #FF8E7E; --bad-soft: #3D1E1C;
-  --idle: #9AA1B5; --idle-soft: #232A3D; --t-annual: #8FB0FF; --t-unpaid: #A9B2CC;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -16px rgba(0,0,0,.6); --shadow-hover: 0 18px 40px -18px rgba(0,0,0,.75);
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-  .app-shell[data-theme="auto"] {
-    --bg: #0F1424; --surface: #171D30; --surface-2: #1E2539; --line: #2A3249; --fg: #EEF0F6; --muted: #9AA1B5;
-    --label: var(--gold); --ok: #6FD08A; --ok-soft: #173225; --warn: #FFCB5C; --warn-soft: #3A2E10; --bad: #FF8E7E; --bad-soft: #3D1E1C;
-    --idle: #9AA1B5; --idle-soft: #232A3D; --t-annual: #8FB0FF; --t-unpaid: #A9B2CC;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -16px rgba(0,0,0,.6); --shadow-hover: 0 18px 40px -18px rgba(0,0,0,.75);
-    color-scheme: dark;
-  }
-  .app-shell[data-theme="auto"] .brand .word-light { display: none !important; }
-  .app-shell[data-theme="auto"] .brand .word-dark { display: block !important; }
-  .app-shell[data-theme="auto"] .top, .app-shell[data-theme="auto"] .bottom-nav { background: rgba(15, 20, 36, .85); }
-  body:has(.app-shell[data-theme="auto"]) { background: #0F1424; }
-}
-.app-shell[data-theme="dark"] .brand .word-light { display: none !important; }
-.app-shell[data-theme="dark"] .brand .word-dark { display: block !important; }
-.app-shell[data-theme="dark"] .top, .app-shell[data-theme="dark"] .bottom-nav { background: rgba(15, 20, 36, .85); }
-body:has(.app-shell[data-theme="dark"]) { background: #0F1424; }
+/* The dark and light themes live in look.css. */
 .app-shell[data-theme="dark"] .qa-ico, .app-shell[data-theme="auto"] .qa-ico { background: color-mix(in srgb, var(--tc) 20%, transparent); }
 .app-shell[data-theme="dark"] .qr-hint { background: color-mix(in srgb, var(--gold) 14%, transparent); }
 
@@ -1018,7 +979,7 @@ dialog.stage::backdrop { background: color-mix(in srgb, var(--gc, #1F3465) 35%, 
 
 /* request day-by-day */
 .daybreak { font-size: .88rem; }
-.daybreak summary { cursor: pointer; color: var(--navy); font-weight: 600; }
+.daybreak summary { cursor: pointer; color: var(--navy-text); font-weight: 600; }
 .daybreak table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .daybreak td { padding: 5px 6px; border-top: 1px solid var(--line); }
 .daybreak td:last-child { text-align: right; }

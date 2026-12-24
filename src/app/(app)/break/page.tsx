@@ -23,10 +23,10 @@ export default async function BreakRoom() {
 
   return (
     <div className="stack-lg break-room">
+      <div className="view-head"><div className="titles"><span className="label">Break room</span><SplitText text="Recharge in 30" /></div></div>
       <section className="br-hero">
         <div className="br-hero-main">
-          <span className="label">Break room</span>
-          <SplitText text="Recharge in 30." />
+          <h2>This week</h2>
           <div className="br-week" aria-label="Days you joined in this week">
             {week.map((on, i) => (
               <span key={i} className={on ? "on" : ""}><i aria-hidden="true">{on ? "★" : ""}</i>{WEEKDAYS[i][0]}</span>
