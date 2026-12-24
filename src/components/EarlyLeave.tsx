@@ -56,10 +56,10 @@ export function EarlyLeaveCard({ allowance, booked, today, periodFrom, periodTo,
           {booked.map((b) => (
             <li key={b.id}>
               <span>{b.kind === "late" ? "⏰" : "🚪"} <b>{fmtDuration(b.minutes)} {b.kind === "late" ? "late" : "early"}</b> · {b.workDate === today ? "Today" : fmtDate(b.workDate, { year: undefined })}{b.note ? <small> · {b.note}</small> : null}{" "}<span className={"pill " + (STATUS[b.status]?.[1] ?? "")}>{STATUS[b.status]?.[0] ?? b.status}</span></span>
-              {b.workDate >= today || b.status === "declined" ? (
+              {b.workDate >= today && b.status !== "declined" ? (
                 <ActionForm action={cancelEarlyLeave} inlineError={false}>
                   <input type="hidden" name="id" value={b.id} />
-                  <Submit className="btn sm" pendingText="…">{b.status === "declined" ? "Remove" : "Cancel"}</Submit>
+                  <Submit className="btn sm" pendingText="…">Cancel</Submit>
                 </ActionForm>
               ) : null}
             </li>

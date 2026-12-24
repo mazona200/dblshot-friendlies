@@ -12,7 +12,7 @@ import { LogoutForm } from "@/components/LogoutForm";
 import { requireUser, roleLabel, seesEveryone, tracksAttendance } from "@/lib/auth";
 import { approvalCount, directReportIds, getSettings } from "@/lib/data";
 import { unreadCount } from "@/lib/notify";
-import { lettersWaiting } from "@/lib/desk";
+import { lettersWaiting, runsDesk } from "@/lib/desk";
 import { getDb, schema } from "@/db";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -89,6 +89,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 ) : null}
                 {extra.length ? <div className="menu-links only-phone">{extra.map((t) => <Link prefetch={false} key={t.href} href={t.href}>{t.label}</Link>)}</div> : null}
                 <div className="menu-links">
+                  {runsDesk(u) ? <Link prefetch={false} href="/requests">Employee requests</Link> : null}
                   <Link prefetch={false} href="/room">Meeting room</Link>
                   <Link prefetch={false} href="/desk">HR desk: letters, handbook, equipment</Link>
                   <Link prefetch={false} href="/profile">My profile &amp; photo</Link>

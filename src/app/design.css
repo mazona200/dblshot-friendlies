@@ -1130,3 +1130,25 @@ dialog.sheet.cz::backdrop { background: rgba(20, 26, 46, .16); -webkit-backdrop-
 @media (min-width: 980px) and (max-width: 1140px) { .top-in:has(.tab:nth-child(8)) .brand .prod { display: none; } }
 /* Phones: just the mark and the name, in dark mode too. */
 @media (max-width: 760px) { .app-shell .top .top-in .brand :is(.word, .sep) { display: none !important; } }
+
+/* Requests by employee (HR and admins) */
+.req-filters { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .req-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.req-filters.busy { opacity: .6; }
+.req-filters select { width: 100%; min-width: 0; }
+.req-what { display: grid; gap: 7px; align-content: start; }
+.req-answer { display: grid; gap: 8px; justify-items: start; align-content: start; }
+.req-who { color: inherit; text-decoration: none; }
+.req-who:hover .nm { text-decoration: underline; }
+.kpi[aria-current="true"] { border-color: var(--navy); }
+.tchip[data-t="late"], .tchip[data-t="early"] { --tc: #c2700f; }
+.tchip[data-t="fix"] { --tc: #7a5af0; }
+.tchip[data-t="letter"] { --tc: #0f8f8a; }
+@media (min-width: 760px) { .lrow.solo { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+/* Navy numbers disappear on the dark theme */
+.app-shell[data-theme="dark"] :is(.kpi, .person-stats) b { color: var(--fg); }
+.app-shell[data-theme="dark"] .kpi[aria-current="true"] { border-color: var(--gold); }
+@media (prefers-color-scheme: dark) {
+  .app-shell[data-theme="auto"] :is(.kpi, .person-stats) b { color: var(--fg); }
+  .app-shell[data-theme="auto"] .kpi[aria-current="true"] { border-color: var(--gold); }
+}

@@ -14,6 +14,7 @@ import { documentsFor } from "@/lib/files";
 import { avatarUrl } from "@/lib/files";
 import { Trail } from "@/components/Trail";
 import { teamsOf } from "@/lib/teams";
+import { runsDesk } from "@/lib/desk";
 import { addDays } from "@/lib/time";
 
 const FILTERS = [
@@ -72,7 +73,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           <span className="label">{readOnly ? "View only" : "Overview"}</span>
           <SplitText text="Team" />
         </div>
-        <Link prefetch={false} href="/teams" transitionTypes={["nav-forward"]} className="btn">Manage teams</Link>
+        <div className="row-wrap">
+          {runsDesk(u) ? <Link prefetch={false} href="/requests" transitionTypes={["nav-forward"]} className="btn">Requests by employee</Link> : null}
+          <Link prefetch={false} href="/teams" transitionTypes={["nav-forward"]} className="btn">Manage teams</Link>
+        </div>
       </div>
 
       <div className="team-kpis">

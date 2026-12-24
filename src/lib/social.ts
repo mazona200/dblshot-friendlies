@@ -1,5 +1,5 @@
 // Team life: birthdays and work anniversaries, and the monthly early-leave allowance.
-import { and, asc, eq, gte, lte, or } from "drizzle-orm";
+import { and, asc, eq, gte, lte, or, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { activeUsers } from "./data";
@@ -58,7 +58,7 @@ export async function earlyLeaveUsed(userId: number, day: string = cairoDate()) 
   const { from, to } = periodBounds(periodOf(day));
   const db = await getDb();
   const rows = await db.select().from(schema.earlyLeaves)
-    .where(and(eq(schema.earlyLeaves.userId, userId), gte(schema.earlyLeaves.workDate, from), lte(schema.earlyLeaves.workDate, to)));
+    .where(and(eq(schema.earlyLeaves.userId, userId), gte(schema.earlyLeaves.workDate, from), lte(schema.earlyLeaves.workDate, to), ne(schema.earlyLeaves.status, "cancelled")));
   return { rows, minutes: rows.filter((r) => r.status !== "declined").reduce((a, r) => a + r.minutes, 0) };
 }
 
@@ -75,7 +75,7 @@ export function excusesOf(rows: { workDate: string; minutes: number; status: str
 export async function earlyLeavesInRange(from: string, to: string, all = false) {
   const db = await getDb();
   const conds = [gte(schema.earlyLeaves.workDate, from), lte(schema.earlyLeaves.workDate, to)];
-  if (!all) conds.push(eq(schema.earlyLeaves.status, "approved"));
+  conds.push(all ? ne(schema.earlyLeaves.status, "cancelled") : eq(schema.earlyLeaves.status, "approved"));
   return db.select().from(schema.earlyLeaves).where(and(...conds));
 }
 

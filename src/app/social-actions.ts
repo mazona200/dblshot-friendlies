@@ -53,8 +53,9 @@ export async function takeEarlyLeave(_: ActionState, fd: FormData): Promise<Acti
   if (!isWorkingDay(day, rulesFor(s, u))) return fail("That's not a working day for you.");
   if (!minutes || minutes < 15 || minutes % 15) return fail("Pick how long, in steps of 15 minutes.");
   const used = await earlyLeaveUsed(u.id, day);
-  const existing = used.rows.find((r) => r.workDate === day && r.kind === kind);
-  const left = s.earlyLeaveMinutes - used.minutes + (existing && existing.status !== "declined" ? existing.minutes : 0);
+  // Asking again replaces a waiting or approved request; a declined one stays in the history.
+  const existing = used.rows.find((r) => r.workDate === day && r.kind === kind && r.status !== "declined");
+  const left = s.earlyLeaveMinutes - used.minutes + (existing?.minutes ?? 0);
   if (minutes > left) return fail(left > 0 ? `You have ${fmtDuration(left)} left of your monthly allowance.` : "You've used your whole allowance until the 20th.");
   const db = await getDb();
   // The CEO's own early leave needs nobody's approval.
@@ -82,7 +83,9 @@ export async function decideEarlyLeave(_: ActionState, fd: FormData): Promise<Ac
   const db = await getDb();
   const [r] = await db.select().from(schema.earlyLeaves).where(and(eq(schema.earlyLeaves.id, id), eq(schema.earlyLeaves.status, "pending"))).limit(1);
   if (!r) return fail("This was already decided or cancelled.");
-  await db.update(schema.earlyLeaves).set({ status: approve ? "approved" : "declined", decidedAt: new Date() }).where(eq(schema.earlyLeaves.id, id));
+  const saved = await db.update(schema.earlyLeaves).set({ status: approve ? "approved" : "declined", decidedAt: new Date() })
+    .where(and(eq(schema.earlyLeaves.id, id), eq(schema.earlyLeaves.status, "pending"))).returning({ id: schema.earlyLeaves.id });
+  if (!saved.length) return fail("This was already decided or cancelled.");
   const when = r.workDate === cairoDate() ? "today" : `on ${fmtDate(r.workDate, { year: undefined })}`;
   const late = r.kind === "late";
   const name = late ? "Late arrival" : "Early leave";
@@ -99,9 +102,10 @@ export async function cancelEarlyLeave(_: ActionState, fd: FormData): Promise<Ac
   const db = await getDb();
   const [r] = await db.select().from(schema.earlyLeaves)
     .where(and(eq(schema.earlyLeaves.id, id), eq(schema.earlyLeaves.userId, u.id), lte(schema.earlyLeaves.workDate, addDays(cairoDate(), 62)))).limit(1);
-  if (!r || (r.workDate < cairoDate() && r.status !== "declined")) return fail("Only today's or future early leave can be cancelled.");
-  await db.delete(schema.earlyLeaves).where(eq(schema.earlyLeaves.id, id));
-  return done(r.status === "declined" ? "Removed." : `${r.kind === "late" ? "Late arrival" : "Early leave"} cancelled. The time is back in your allowance.`);
+  if (!r || r.workDate < cairoDate() || (r.status !== "pending" && r.status !== "approved")) return fail("Only today's or future requests can be cancelled.");
+  // Kept, not deleted, so HR's request history stays complete.
+  await db.update(schema.earlyLeaves).set({ status: "cancelled", cancelledAt: new Date() }).where(eq(schema.earlyLeaves.id, id));
+  return done(`${r.kind === "late" ? "Late arrival" : "Early leave"} cancelled. The time is back in your allowance.`);
 }
 
 // ---------------- calendar reminders ----------------

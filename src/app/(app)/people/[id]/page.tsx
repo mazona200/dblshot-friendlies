@@ -157,7 +157,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <div className="shortcut-list">
               <Link prefetch={false} href={`/attendance?user=${p.id}`} transitionTypes={["nav-forward"]}>Attendance this month <span aria-hidden="true">→</span></Link>
               <Link prefetch={false} href="/payroll" transitionTypes={["nav-forward"]}>Leek wa el 3aleek <span aria-hidden="true">→</span></Link>
-              <Link prefetch={false} href="/team" transitionTypes={["nav-forward"]}>All requests <span aria-hidden="true">→</span></Link>
+              <Link prefetch={false} href={`/requests?user=${p.id}`} transitionTypes={["nav-forward"]}>All requests <span aria-hidden="true">→</span></Link>
             </div>
           </div>
           <div className="card block">

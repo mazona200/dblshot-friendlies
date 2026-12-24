@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   uniqueIndex,
   boolean,
@@ -363,7 +364,7 @@ export const pollVotes = pgTable(
   (t) => [uniqueIndex("poll_votes_once").on(t.pollId, t.userId)],
 );
 
-/** Early leave taken against the monthly allowance (settings.earlyLeaveMinutes). One per person per day. */
+/** Early leave and late arrivals taken from the monthly allowance (settings.earlyLeaveMinutes). */
 export const earlyLeaves = pgTable(
   "early_leaves",
   {
@@ -374,12 +375,14 @@ export const earlyLeaves = pgTable(
     note: text("note"),
     /** "early" (leave before the end of the day) or "late" (arrive after the start). Both share one monthly allowance. */
     kind: text("kind").notNull().default("early"),
-    /** "pending" (waiting for the CEO), "approved" or "declined". Rows from before approvals existed are approved. */
+    /** "pending" (waiting for the CEO), "approved", "declined" or "cancelled". Rows from before approvals existed are approved. */
     status: text("status").notNull().default("approved"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("early_leaves_user_day_kind").on(t.userId, t.workDate, t.kind)],
+  // One live request per day and kind; declined and cancelled ones stay as history.
+  (t) => [uniqueIndex("early_leaves_live").on(t.userId, t.workDate, t.kind).where(sql`status in ('pending', 'approved')`), index("early_leaves_user_day").on(t.userId, t.workDate)],
 );
 export type EarlyLeave = typeof earlyLeaves.$inferSelect;
 
