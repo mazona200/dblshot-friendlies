@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Punch in, request time off and work from home at Dblshot.",
     start_url: "/",
     display: "standalone",
-    background_color: "#E9EBDE",
-    theme_color: "#1F3465",
+    background_color: "#0B0D14",
+    theme_color: "#08090D",
     // Long-press the app icon (Android, Chrome, Edge): jump straight to the common actions.
     shortcuts: [
       { name: "Punch in", short_name: "Punch in", url: "/?do=punch", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },

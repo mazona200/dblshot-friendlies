@@ -4,6 +4,7 @@ import { fmtDuration } from "@/lib/time";
 import { isNativeApp } from "@/lib/native";
 import { locate, warmLocation } from "@/lib/geo";
 import { NativeScanButton } from "./NativeScan";
+import { SwipeButton } from "./SwipeButton";
 
 import { useToastAction } from "./toast";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -87,7 +88,7 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
     shortcut.current = true;
     setTimeout(() => {
       window.history.replaceState(null, "", "/");
-      if (!qrOnly) document.querySelector<HTMLButtonElement>(".punch .btn.punch-in")?.click();
+      if (!qrOnly) document.querySelector<HTMLButtonElement>(".punch .swipe[data-mode=in]")?.click();
     }, 400);
   }, [qrOnly]);
 
@@ -113,7 +114,7 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
   const inAtOffice = !!current && !inFromHome;
 
   return (
-    <div className="punch">
+    <div className="punch" id="punch">
       <div className="block-head">
         <span className="label">Attendance · today</span>
         <span className="muted" style={{ fontSize: ".85rem" }}>Starts {workStart}</span>
@@ -125,12 +126,6 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
         </div>
         <div className={"ring" + (current ? " running" : "")} role="img" aria-label={`${fmt(total)} worked today out of an 8 hour day`}>
           <svg viewBox="0 0 120 120" aria-hidden="true">
-            <defs>
-              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#FFE08A" />
-                <stop offset="100%" stopColor="#FCB912" />
-              </linearGradient>
-            </defs>
             <circle className="track" cx="60" cy="60" r="52" />
             <circle className="bar" cx="60" cy="60" r="52" style={{ strokeDashoffset: 326.7 * (1 - Math.min(1, total / 480)) }} />
           </svg>
@@ -150,10 +145,13 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
           {native ? <NativeScanButton label={current ? "Scan to punch out" : "Scan to punch in"} className={"btn " + (current ? "punch-out" : "punch-in")} /> : null}
         </div>
       ) : (
-            <button type="button" className={"btn " + (current ? "punch-out" : "punch-in") + (!current && !sessions.length && !busy ? " pulse" : "")} onClick={punch} disabled={busy}>
-          {locating ? "Getting your location…" : pending ? "Saving…" : current ? "Punch out" : sessions.length ? "Punch in again" : "Punch in"}
-          {!busy ? <span className="arr" aria-hidden="true">→</span> : null}
-        </button>
+        <SwipeButton
+          mode={current ? "out" : "in"}
+          busy={busy}
+          onDone={punch}
+          label={current ? "Punch out" : sessions.length ? "Punch in again" : "Punch in"}
+          busyLabel={locating ? "Getting your location…" : "Saving…"}
+        />
       )}
       {native && !qrOnly && !inFromHome ? <NativeScanButton label={current ? "Or scan the office QR to punch out" : "Or scan the office QR"} className="btn" /> : null}
       {inAtOffice ? null : (

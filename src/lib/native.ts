@@ -16,6 +16,17 @@ export function nativePlatform(): "android" | "ios" | "web" {
   return p === "ios" ? "ios" : p === "android" ? "android" : "web";
 }
 
+/** White clock and battery icons over the dark look, dark ones when someone picked the light theme. */
+export async function syncStatusBar() {
+  if (!isNativeApp()) return;
+  const theme = document.querySelector<HTMLElement>(".app-shell")?.dataset.theme ?? "dark";
+  const light = theme === "light" || (theme === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches);
+  try {
+    const { SystemBars, SystemBarsStyle } = await import("@capacitor/core");
+    await SystemBars.setStyle({ style: light ? SystemBarsStyle.Light : SystemBarsStyle.Dark });
+  } catch {}
+}
+
 /** A short buzz: "success" after a punch, "error" when something failed, "tap" for a light tick. */
 export async function buzz(kind: "success" | "error" | "tap" = "tap") {
   if (!isNativeApp()) {

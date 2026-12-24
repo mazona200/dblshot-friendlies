@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { savePrefs } from "@/app/actions";
+import { syncStatusBar } from "@/lib/native";
 import { normalizePrefs, type Prefs } from "@/lib/prefs";
 
 type Ctx = { prefs: Prefs; update: (patch: Partial<Prefs>) => void; reset: () => void };
@@ -26,6 +27,8 @@ export function PrefsProvider({ initial, children }: { initial: Prefs; children:
   }, [persist]);
   const reset = useCallback(() => { const next = normalizePrefs({}); setPrefs(next); persist(next); }, [persist]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  useEffect(() => { void syncStatusBar(); }, [prefs.theme]);
 
   return (
     <PrefsContext.Provider value={{ prefs, update, reset }}>
