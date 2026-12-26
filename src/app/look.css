@@ -258,3 +258,5 @@ main.wrap > .back-row { padding-top: 6px; display: flex; max-width: none; }
 .br-hero .btn.primary, .br-hero .btn.sm { background: #fff; border-color: #fff; color: var(--ink); }
 .doc-chip { color: var(--fg); }
 .read-source i { color: #fff; background-color: #3C3C46; }
+/* Black buttons disappear on the dark header, so they turn white there. */
+.app-shell .view-head .btn.primary, .app-shell .view-head .btn.primary:hover:not(:disabled) { background: #fff; color: #0A0A0B; border-color: #fff; }

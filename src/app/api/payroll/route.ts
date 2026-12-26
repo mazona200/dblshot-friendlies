@@ -1,4 +1,5 @@
 import { getCurrentUser, seesEveryone, tracksAttendance } from "@/lib/auth";
+import { DAILY_COLUMNS, dailyCells, dailyFor } from "@/lib/dailyReport";
 import { PAYROLL_COLUMNS, payrollFor } from "@/lib/payroll";
 import { cairoDate, fmtDuration, isMonth, periodBounds, periodOf } from "@/lib/time";
 
@@ -12,17 +13,22 @@ const cell = (v: string | number) => {
 export async function GET(req: Request) {
   const u = await getCurrentUser();
   if (!u || u.mustChangePassword || !(seesEveryone(u) || tracksAttendance(u))) return new Response("Not allowed", { status: 403 });
-  const m = new URL(req.url).searchParams.get("month");
+  const q = new URL(req.url).searchParams;
+  const m = q.get("month");
   const month = isMonth(m) ? m : periodOf(cairoDate());
-  const rows = await payrollFor(month, seesEveryone(u) ? undefined : u.id); // employees download only their own row
-  const lines = [
-    ["Employee", "Username", "Team", ...PAYROLL_COLUMNS.map((c) => c.label)].map(cell).join(","),
-    ...rows.map((r) => [r.name, r.username, r.team ?? "", ...PAYROLL_COLUMNS.map((c) => (c.fmt === "dur" ? fmtDuration(r[c.key] as number) : (r[c.key] as number)))].map(cell).join(",")),
-  ];
+  const onlyId = seesEveryone(u) ? undefined : u.id; // employees download only their own rows
+  const summary = q.get("type") === "summary";
+  const table = summary
+    ? [
+        ["Employee", "Username", "Team", ...PAYROLL_COLUMNS.map((c) => c.label)],
+        ...(await payrollFor(month, onlyId)).map((r) => [r.name, r.username, r.team ?? "", ...PAYROLL_COLUMNS.map((c) => (c.fmt === "dur" ? fmtDuration(r[c.key] as number) : (r[c.key] as number)))]),
+      ]
+    : [DAILY_COLUMNS, ...(await dailyFor(month, onlyId)).map(dailyCells)];
+  const lines = table.map((r) => r.map(cell).join(","));
   return new Response("﻿" + lines.join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="leek-wa-el-3aleek-${periodBounds(month).from}-to-${periodBounds(month).to}.csv"`,
+      "Content-Disposition": `attachment; filename="leek-wa-el-3aleek-${summary ? "totals" : "daily"}-${periodBounds(month).from}-to-${periodBounds(month).to}.csv"`,
       "Cache-Control": "no-store",
     },
   });

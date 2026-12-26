@@ -50,7 +50,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           <strong>{fmtPeriod(month)}</strong>
           <Link prefetch={false} className="btn" href={href(shiftMonth(month, 1))} aria-label="Next period">›</Link>
         </div>
-        <a className="btn primary" style={{ padding: "10px 20px" }} href={`/api/payroll?month=${month}`}>Download CSV <span className="arr" aria-hidden="true">→</span></a>
+        <div className="row-wrap">
+          <a className="btn primary" style={{ padding: "10px 20px" }} href={`/api/payroll?month=${month}`} title="One row per person per day: punch in, punch out, late and overtime">Daily CSV <span className="arr" aria-hidden="true">↓</span></a>
+          <a className="btn" href={`/api/payroll?month=${month}&type=summary`} title="One row per person with the totals">Totals CSV <span className="arr" aria-hidden="true">↓</span></a>
+        </div>
       </div>
 
       {waiting ? (
@@ -147,7 +150,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
       {rows.length ? (
         <details className="leek-full">
-          <summary>Full table <small>every column, same as the CSV</small></summary>
+          <summary>Full table <small>every column, same as the Totals CSV</small></summary>
           <div className="table-wrap leek-table">
             <table className="wide">
               <thead>
