@@ -49,6 +49,8 @@ export type Prefs = {
   alerts: Alerts;
   /** Punch in automatically when the app opens at the office on a working morning. */
   autoPunch: boolean;
+  /** Marks prefs saved since auto punch-in became on by default (Dec 2026); older saves start with it on. */
+  zone: true;
   /** Which design these choices were saved under. Older saves start on the new light one. */
   look: typeof LOOK;
 };
@@ -82,7 +84,8 @@ export const DEFAULT_PREFS: Prefs = {
   right: ["balance", "mood", "celebrate", "quote", "week", "inToday", "off", "breakroom", "holidays"],
   hidden: [],
   alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true, quote: true },
-  autoPunch: false,
+  autoPunch: true,
+  zone: true,
   look: LOOK,
 };
 
@@ -119,7 +122,8 @@ export function normalizePrefs(raw: unknown): Prefs {
     right,
     hidden: ids(r.hidden) ?? [],
     alerts: normAlerts(r.alerts),
-    autoPunch: r.autoPunch === true,
+    autoPunch: r.zone === true ? r.autoPunch === true : DEFAULT_PREFS.autoPunch,
+    zone: true,
     look: LOOK,
   };
 }

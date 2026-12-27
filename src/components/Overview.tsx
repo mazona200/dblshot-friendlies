@@ -80,16 +80,6 @@ export function DayStrip({ day, today, href }: { day: string; today: string; hre
 }
 
 /** The drawn map above the punch button. Decoration: it isn't a real location. */
-export function PunchMap({ place, label, time }: { place: string; label: string; time: string }) {
-  return (
-    <div className="pmap">
-      <span className="pmap-ring" aria-hidden="true"><i /><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="8" r="4.5" fill="currentColor" opacity=".45" /><ellipse cx="12" cy="17.5" rx="7" ry="4.5" fill="currentColor" /></svg></span>
-      <span className="pmap-chip"><small>Location</small><b>{place}</b></span>
-      <span className="pmap-chip"><small>{label}</small><b>{time}</b></span>
-    </div>
-  );
-}
-
 /** A small progress ring with the number inside. */
 export function Donut({ pct, label }: { pct: number; label: string }) {
   return (

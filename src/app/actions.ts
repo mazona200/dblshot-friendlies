@@ -218,7 +218,7 @@ export async function punchIn(_: ActionState, fd: FormData): Promise<ActionState
 }
 
 /**
- * Auto punch-in: the app opened at the office on a working morning and the person turned it on.
+ * Auto punch-in: the app is open and the person just entered the office zone on a working day.
  * Only counts a real office location (GPS in range or the office Wi-Fi), never a guess.
  * Quiet on failure: the client ignores errors and the normal button stays.
  */
@@ -236,8 +236,8 @@ export async function autoPunchIn(_: ActionState, fd: FormData): Promise<ActionS
     .where(and(eq(schema.leaveRequests.userId, u.id), eq(schema.leaveRequests.status, "approved"), lte(schema.leaveRequests.startDate, today), gte(schema.leaveRequests.endDate, today))).limit(1);
   if (onLeave.length) return fail("on leave");
   const loc = readLocation(fd);
-  const place = await placeFor(loc.lat, loc.lng, loc.acc, s);
-  if (place !== "office" && place !== "wifi") return fail("not at the office");
+  const place = rangeCheck(loc.lat, loc.lng, loc.acc, s).ok ? "office" : (await onOfficeNetwork(s)) ? "wifi" : null;
+  if (!place) return fail("not at the office");
   await db.insert(schema.punches).values({ userId: u.id, workDate: today, inAt: new Date(), inPlace: place, inLat: loc.lat, inLng: loc.lng });
   return done(`🤖 Auto punched in.\n${await punchInMessage(u.id, u.name)}`);
 }

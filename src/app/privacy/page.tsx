@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         <ul>
           <li><b>Account details:</b> your name, work email (@dblshot.co), job title and an encrypted password.</li>
           <li><b>Attendance:</b> the times you punch in and out, and whether a punch came from the office QR code.</li>
-          <li><b>Location (optional):</b> if you allow it when punching from the app, your approximate location at that moment, used only to record whether you were at the office.</li>
+          <li><b>Location (optional):</b> if you allow it when punching from the app, your location at that moment, used only to record whether you were at the office. While the Home page is open, your phone also uses your location to show you on the map and, if auto punch-in is on, to notice when you enter the office zone. That stays on your phone: only the location of a punch is sent and saved. The app doesn&apos;t follow you while it&apos;s closed or in the background. The map pictures of the office area come from OpenStreetMap.</li>
           <li><b>Requests:</b> leave and work-from-home requests, notes you add, and approval decisions.</li>
           <li><b>Notifications:</b> if you turn them on, a device token used to send you notifications.</li>
           <li><b>Mobile number (optional):</b> if you add it, it is shown to teammates in the team directory so they can call or WhatsApp you.</li>

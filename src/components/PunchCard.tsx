@@ -1,8 +1,10 @@
 "use client";
 
-import { fmtDuration } from "@/lib/time";
+import { cairoHour, fmtDuration } from "@/lib/time";
 import { isNativeApp } from "@/lib/native";
 import { locate, warmLocation } from "@/lib/geo";
+import { onHere, watchHere } from "@/lib/here";
+import { inZone, type Office } from "@/lib/distance";
 import { NativeScanButton } from "./NativeScan";
 
 import { useToastAction } from "./toast";
@@ -14,6 +16,9 @@ import { useFormStatus } from "react-dom";
 
 const PLACE: Record<string, string> = { home: "from home", qr: "scanned the office QR", office: "at the office", remote: "away from the office", unknown: "no location shared", located: "location saved", wifi: "on the office Wi-Fi" };
 
+/** Auto punch-in only runs between these hours (Cairo), so passing by at night doesn't count. */
+const AUTO_FROM = 6, AUTO_TO = 18;
+
 function fmt(mins: number) {
   const h = Math.floor(mins / 60), m = Math.floor(mins % 60);
   return `${h}:${String(m).padStart(2, "0")}`;
@@ -24,7 +29,7 @@ function isHomeScreenApp() {
   return (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 }
 
-export function PunchCard({ current, sessions, workedMin, late, stale, todayNote, workStart, qrOnly = false, autoOk = false }: {
+export function PunchCard({ current, sessions, workedMin, late, stale, todayNote, workStart, qrOnly = false, autoOk = false, office = null }: {
   current: { inAt: string; inTime: string; place: string } | null;
   sessions: string[];
   workedMin: number;
@@ -38,6 +43,8 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
   rangeM?: number | null;
   /** Today is an office working day with no leave, so auto punch-in may run. */
   autoOk?: boolean;
+  /** The office and its punch-in zone, once an admin has set it. */
+  office?: Office | null;
 }) {
   const { prefs, update } = usePrefs();
   const [inState, inAction] = useToastAction(punchIn);
@@ -59,26 +66,33 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
     return () => clearInterval(id);
   }, []);
 
-  // Auto punch-in: when the app opens (or comes back to the front) at the office on a working morning.
+  // Auto punch-in: while the app is open on an office day, punch in the moment they step into the zone.
   const tried = useRef(0);
   const fresh = !current && !sessions.length;
+  const [blocked, setBlocked] = useState(false);
+  const { lat, lng, radius } = office ?? {};
   useEffect(() => {
-    if (!prefs.autoPunch || !autoOk || !fresh || qrOnly) return;
-    const attempt = async () => {
-      if (document.visibilityState !== "visible" || Date.now() - tried.current < 5 * 60_000) return;
-      const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Cairo" }).format(new Date()));
-      if (h < 6 || h >= 14) return;
+    if (!prefs.autoPunch || !autoOk || !fresh || qrOnly || lat === undefined || lng === undefined || radius === undefined) return;
+    const zone = { lat, lng, radius };
+    let sending = false;
+    const off = onHere(async (here, error) => {
+      setBlocked(error === "denied");
+      const h = cairoHour();
+      // At most one try a minute, so a refused one doesn't repeat on every GPS update.
+      if (sending || !here || !inZone(here, zone) || h < AUTO_FROM || h >= AUTO_TO || Date.now() - tried.current < 60_000) return;
+      sending = true;
       tried.current = Date.now();
-      const r = await locate();
       const fd = new FormData();
-      if ("here" in r) { fd.set("lat", String(r.here.lat)); fd.set("lng", String(r.here.lng)); fd.set("acc", String(r.here.acc)); }
-      const res = await autoPunchIn(null, fd);
-      if (res?.ok) { emitToastAfterReload(res); window.location.reload(); }
-    };
-    void attempt();
-    document.addEventListener("visibilitychange", attempt);
-    return () => document.removeEventListener("visibilitychange", attempt);
-  }, [prefs.autoPunch, autoOk, fresh, qrOnly]);
+      fd.set("lat", String(here.lat)); fd.set("lng", String(here.lng)); fd.set("acc", String(here.acc));
+      try {
+        const res = await autoPunchIn(null, fd);
+        if (res?.ok) { emitToastAfterReload(res); window.location.reload(); return; }
+      } catch { /* offline: the next GPS update tries again */ }
+      sending = false;
+    });
+    const stop = watchHere();
+    return () => { off(); stop(); };
+  }, [prefs.autoPunch, autoOk, fresh, qrOnly, lat, lng, radius]);
 
   // App icon shortcut "Punch in" opens /?do=punch.
   const shortcut = useRef(false);
@@ -165,7 +179,7 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
       {!qrOnly ? (
         <label className="wg-switch auto-punch">
           <input type="checkbox" checked={prefs.autoPunch} onChange={() => update({ autoPunch: !prefs.autoPunch })} />
-          <span><b>Auto punch-in at the office</b><small className="muted">When you open the app at the office on a work morning, it punches you in. Punch out yourself.</small></span>
+          <span><b>Auto punch-in at the office</b><small className="muted">{prefs.autoPunch && blocked ? "Location is blocked for Friendlies, so this can't work yet. Allow it in your phone's settings." : "With the app open, you're punched in as soon as you enter the zone on the map. Punch out yourself."}</small></span>
         </label>
       ) : null}
       {sessions.length ? (

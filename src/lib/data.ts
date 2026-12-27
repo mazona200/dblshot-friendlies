@@ -5,6 +5,7 @@ import type { LeaveRequest, Punch, Settings, User } from "@/db/schema";
 import { addDays, cairoDate, cairoMinutes, countWorkingDays, isWorkingDay, periodBounds } from "./time";
 import { planFor, rulesFor, startShift } from "./schedule";
 import { leaveTypeOf } from "./leave";
+import { distanceM } from "./distance";
 
 export const getSettings = cache(async (): Promise<Settings> => {
   const db = await getDb();
@@ -308,13 +309,6 @@ export function buildDays(month: string, punches: Punch[], leaves: LeaveRequest[
     });
   }
   return out.reverse();
-}
-
-export function distanceM(aLat: number, aLng: number, bLat: number, bLng: number) {
-  const R = 6371000, rad = Math.PI / 180;
-  const dLat = (bLat - aLat) * rad, dLng = (bLng - aLng) * rad;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
 }
 
 export function placeFor(lat: number | null, lng: number | null, acc: number | null, s: Settings) {

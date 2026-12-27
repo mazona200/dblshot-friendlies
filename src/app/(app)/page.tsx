@@ -19,7 +19,8 @@ import { AddToCalendar } from "@/components/CalendarSync";
 import { RequestDoc } from "@/components/DocUpload";
 import { documentsFor } from "@/lib/files";
 import { PLACE_LABEL, internLeaveFrom, opensLater, recentAnnouncements } from "@/lib/data";
-import { Donut, Overview, PunchMap, RecentActivity } from "@/components/Overview";
+import { Donut, Overview, RecentActivity } from "@/components/Overview";
+import { PunchMap } from "@/components/PunchMap";
 import { activityFrom } from "@/lib/activity";
 import { Trail } from "@/components/Trail";
 import { AppBanner, PushNudge } from "@/components/pwa";
@@ -41,6 +42,7 @@ import { MoodPicker, QuoteForm, QuoteRemove, QuoteVote, WishForm } from "@/compo
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ new?: string; tab?: string }> }) {
   const [u, s] = await Promise.all([requireUser(), getSettings()]);
+  const office = s.officeLat != null && s.officeLng != null ? { lat: s.officeLat, lng: s.officeLng, radius: s.officeRadiusM } : null;
   const today = cairoDate();
   // Their own week: personal days off, home days and half days.
   const myRules = rulesFor(s, u);
@@ -202,7 +204,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         ),
         punch: !tracks ? null : (
         <div className="card a-punch" id="punch">
-          <PunchMap place={current ? PLACE_LABEL[current.inPlace] ?? "Location saved" : "Checked at punch-in"} label={current ? "In since" : "Starts"} time={current ? cairoTime(current.inAt) : fmtClock(s.workStart)} />
+          <PunchMap office={office} place={current ? PLACE_LABEL[current.inPlace] ?? "Location saved" : null} label={current ? "In since" : "Starts"} time={current ? cairoTime(current.inAt) : fmtClock(s.workStart)} />
           <PunchCard
             current={current ? { inAt: current.inAt.toISOString(), inTime: cairoTime(current.inAt), place: current.inPlace } : null}
             sessions={todays.filter((p) => p.outAt).map((p) => `${cairoTime(p.inAt)}–${cairoTime(p.outAt)}`)}
@@ -214,6 +216,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
               : myPlan.mode === "home" ? `Today is a home day${myPlan.half ? " (half day)" : ""}. Punch in when you start.`
               : myPlan.half ? "Today is a half day for you." : null}
             workStart={fmtClock(s.workStart)}
+            office={office}
             autoOk={!todayLeave && myPlan.mode === "office" && isWorkingDay(today, myRules)}
             qrOnly={s.requireQr && !(todayLeave && todayLeave.type === "wfh") && myPlan.mode !== "home"}
             rangeM={s.enforceLocation && !(todayLeave && todayLeave.type === "wfh") && myPlan.mode !== "home" ? s.officeRadiusM : null}
