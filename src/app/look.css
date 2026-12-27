@@ -284,3 +284,13 @@ main.wrap > .back-row { padding-top: 6px; display: flex; max-width: none; }
 .pick-grid button:disabled { opacity: .35; font-weight: 400; cursor: default; }
 .pick-grid button:focus-visible, .pick-head button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .pick-grid button:not(:disabled):not([aria-pressed="true"]):hover { background: var(--surface-2); } }
+
+/* Notifications: tap one to read it in a pop-up */
+button.note { width: 100%; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.note .note-body { color: var(--muted); font-size: .9rem; grid-column: 2; overflow-wrap: anywhere; }
+button.note:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.note-pop-in { display: grid; gap: 12px; padding: 24px; }
+.note-pop-in time { color: var(--muted); font-size: .85rem; padding-right: 48px; line-height: 1.6; }
+.note-pop-in h2 { font-size: 1.35rem; padding-right: 36px; }
+.note-pop-in p { font-size: 1.02rem; line-height: 1.65; overflow-wrap: anywhere; }
+.note-pop-in .btn { margin-top: 6px; justify-self: start; }

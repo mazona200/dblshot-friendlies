@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { SplitText } from "@/components/motion";
 import { requireUser } from "@/lib/auth";
 import { recentNotifications } from "@/lib/notify";
 import { fmtStamp } from "@/lib/time";
+import { NoteList } from "@/components/NoteList";
 import { MarkRead } from "@/components/MarkRead";
 import { PushCard } from "@/components/pwa";
 import { AlertPrefs } from "@/components/AlertPrefs";
@@ -20,20 +20,7 @@ export default async function NotificationsPage() {
       <PushCard />
       <AlertPrefs />
       {notes.length ? (
-        <ul className="notes">
-          {notes.map((n) => {
-            const body = (
-              <>
-                <span className="dotc" aria-hidden="true" />
-                <strong>{n.title}</strong>
-                <time dateTime={n.createdAt.toISOString()}>{fmtStamp(n.createdAt)}</time>
-                {n.body ? <p>{n.body}</p> : null}
-              </>
-            );
-            const cls = `note ${n.tone}${n.readAt ? "" : " unread"}`;
-            return <li key={n.id}>{n.href ? <Link prefetch={false} href={n.href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
-          })}
-        </ul>
+        <NoteList notes={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, tone: n.tone, unread: !n.readAt, iso: n.createdAt.toISOString(), when: fmtStamp(n.createdAt) }))} />
       ) : (
         <div className="empty">
           {/* eslint-disable-next-line @next/next/no-img-element */}
