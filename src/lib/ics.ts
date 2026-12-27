@@ -27,7 +27,7 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}
 
 export function titleFor(r: Pick<LeaveRequest, "type" | "half" | "status">) {
   const t = leaveTypeOf(r.type);
-  const base = t === "wfh" ? "Working from home" : `${LEAVE_TYPES[t].label} leave`;
+  const base = t === "wfh" ? "Working from home" : t === "exam" ? LEAVE_TYPES.exam.label : `${LEAVE_TYPES[t].label} leave`;
   const half = r.half ? " (half day)" : "";
   const waiting = r.status === "pending_manager" || r.status === "pending_ceo" ? " · waiting for approval" : "";
   return `${base}${half}${waiting}`;

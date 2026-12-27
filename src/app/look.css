@@ -18,7 +18,7 @@
   --bg: #F4F4F5; --surface: #FFFFFF; --surface-2: #F4F4F6; --line: #E4E4E9; --fg: #0F0F12; --muted: #62646F; --label: #62646F;
   --navy: #0A0A0B; --navy-text: color-mix(in srgb, var(--gold) 78%, #000); --cta: #0A0A0B; --cta-ink: #fff; --tint: #F0F1F6;
   --ok: #1E7145; --ok-soft: #DDF1E5; --warn: #8A4A0C; --warn-soft: #FCE9D6; --bad: #B62B1D; --bad-soft: #FCE0DC; --idle: #62646F; --idle-soft: #ECECF0;
-  --t-annual: #5B5BD6; --t-casual: #DB7526; --t-sick: #E5402F; --t-unpaid: #6E707C; --t-wfh: #1C7F72; --t-other: #9A5BC4;
+  --t-annual: #5B5BD6; --t-casual: #DB7526; --t-sick: #E5402F; --t-unpaid: #6E707C; --t-wfh: #1C7F72; --t-other: #9A5BC4; --t-exam: #1C78AD;
   --card-shadow: none; --shadow: none; --shadow-hover: 0 14px 30px -20px rgba(15, 15, 30, .35);
   color-scheme: light;
 }
@@ -26,7 +26,7 @@
   --bg: #1C1C22; --surface: #27272F; --surface-2: #32323C; --line: #3D3D48; --fg: #F5F5F8; --muted: #AEAFBC; --label: #AEAFBC;
   --navy: #0D0D10; --navy-text: color-mix(in srgb, var(--gold) 55%, #fff); --cta: #fff; --cta-ink: #0A0A0B; --tint: #383846;
   --ok: #7BDCA3; --ok-soft: #1D3D2D; --warn: #F6B57C; --warn-soft: #46301C; --bad: #FF9C90; --bad-soft: #4B2521; --idle: #AEAFBC; --idle-soft: #383842;
-  --t-annual: #A5A5F5; --t-casual: #F0A062; --t-sick: #FF8F82; --t-unpaid: #B9BAC6; --t-wfh: #62CFC0; --t-other: #CC9FEC;
+  --t-annual: #A5A5F5; --t-casual: #F0A062; --t-sick: #FF8F82; --t-unpaid: #B9BAC6; --t-wfh: #62CFC0; --t-other: #CC9FEC; --t-exam: #7CC4EE;
   --card-shadow: none; --shadow: none; --shadow-hover: 0 14px 30px -18px rgba(0, 0, 0, .7);
   color-scheme: dark;
 }
@@ -35,7 +35,7 @@
     --bg: #1C1C22; --surface: #27272F; --surface-2: #32323C; --line: #3D3D48; --fg: #F5F5F8; --muted: #AEAFBC; --label: #AEAFBC;
     --navy: #0D0D10; --navy-text: color-mix(in srgb, var(--gold) 55%, #fff); --cta: #fff; --cta-ink: #0A0A0B; --tint: #383846;
     --ok: #7BDCA3; --ok-soft: #1D3D2D; --warn: #F6B57C; --warn-soft: #46301C; --bad: #FF9C90; --bad-soft: #4B2521; --idle: #AEAFBC; --idle-soft: #383842;
-    --t-annual: #A5A5F5; --t-casual: #F0A062; --t-sick: #FF8F82; --t-unpaid: #B9BAC6; --t-wfh: #62CFC0; --t-other: #CC9FEC;
+    --t-annual: #A5A5F5; --t-casual: #F0A062; --t-sick: #FF8F82; --t-unpaid: #B9BAC6; --t-wfh: #62CFC0; --t-other: #CC9FEC; --t-exam: #7CC4EE;
     --shadow-hover: 0 14px 30px -18px rgba(0, 0, 0, .7);
     color-scheme: dark;
   }
@@ -260,3 +260,18 @@ main.wrap > .back-row { padding-top: 6px; display: flex; max-width: none; }
 .read-source i { color: #fff; background-color: #3C3C46; }
 /* Black buttons disappear on the dark header, so they turn white there. */
 .app-shell .view-head .btn.primary, .app-shell .view-head .btn.primary:hover:not(:disabled) { background: #fff; color: #0A0A0B; border-color: #fff; }
+
+/* Request form: picking separate days */
+.when-mode { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick-cal { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; }
+.pick-head button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.pick-head button:disabled { opacity: .3; cursor: default; }
+.pick-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.pick-grid small { color: var(--muted); font-size: .74rem; padding: 4px 0; }
+.pick-grid button { min-height: 42px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.pick-grid button.now { border-color: var(--line); }
+.pick-grid button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
+.pick-grid button:disabled { opacity: .35; font-weight: 400; cursor: default; }
+.pick-grid button:focus-visible, .pick-head button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .pick-grid button:not(:disabled):not([aria-pressed="true"]):hover { background: var(--surface-2); } }

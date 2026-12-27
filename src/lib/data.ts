@@ -72,10 +72,10 @@ export async function approvalCount(u: User) {
   return leave + early.length;
 }
 
-export type Usage = Record<"annual" | "casual" | "sick" | "wfh" | "unpaid" | "other", number> & { pending: number; pendingAnnual: number };
+export type Usage = Record<"annual" | "casual" | "sick" | "wfh" | "exam" | "unpaid" | "other", number> & { pending: number; pendingAnnual: number };
 
 export function usageFor(reqs: LeaveRequest[], rules: Settings, year: string): Usage {
-  const u: Usage = { annual: 0, casual: 0, sick: 0, wfh: 0, unpaid: 0, other: 0, pending: 0, pendingAnnual: 0 };
+  const u: Usage = { annual: 0, casual: 0, sick: 0, wfh: 0, exam: 0, unpaid: 0, other: 0, pending: 0, pendingAnnual: 0 };
   const from = `${year}-01-01`, to = `${year}-12-31`;
   for (const r of reqs) {
     const d = countWorkingDays(r.startDate, r.endDate, r.half, rules, from, to);

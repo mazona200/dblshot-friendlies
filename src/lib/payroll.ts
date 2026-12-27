@@ -31,6 +31,7 @@ export type PayrollRow = {
   casual: number;
   sick: number;
   wfh: number;
+  exam: number;
   unpaid: number;
   other: number;
   noRecord: number;
@@ -59,6 +60,7 @@ export const PAYROLL_COLUMNS: { key: keyof PayrollRow; label: string; fmt: Fmt; 
   { key: "casual", label: "Casual", fmt: "days", group: "leave" },
   { key: "sick", label: "Sick", fmt: "days", group: "leave" },
   { key: "wfh", label: "WFH", fmt: "days", group: "leave" },
+  { key: "exam", label: "Exam", fmt: "days", group: "leave" },
   { key: "unpaid", label: "Unpaid", fmt: "days", group: "leave" },
   { key: "other", label: "Other", fmt: "days", group: "leave" },
   { key: "homeDays", label: "Punched from home", fmt: "days", group: "flags" },
@@ -86,7 +88,7 @@ export async function payrollFor(month: string, onlyId?: number): Promise<Payrol
       id: p.id, name: p.name, username: p.username, team: p.team,
       workingDays: countWorkingDays(from, to, false, rules),
       present: 0, expected: 0, worked: 0, overtime: 0, short: 0, earlyLeave: 0, lateExcused: 0, lateDays: 0, lateMin: 0, netLate: 0, netOvertime: 0, weekendDays: 0,
-      annual: 0, casual: 0, sick: 0, wfh: 0, unpaid: 0, other: 0,
+      annual: 0, casual: 0, sick: 0, wfh: 0, exam: 0, unpaid: 0, other: 0,
       noRecord: 0, missingOut: 0, homeDays: 0, waiting: 0,
     };
     for (const r of mine) {

@@ -136,6 +136,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     casual: `${fmtN(Math.max(0, Math.min(s.casualCap - usage.casual, left)))} of ${fmtN(s.casualCap)} left`,
     sick: "Past dates are fine",
     wfh: "No balance used",
+    exam: "Not from your balance",
     unpaid: "Not from your balance",
     other: "Explain in the note",
   };
@@ -208,7 +209,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
             workedMin={workedMin}
             late={todays[0] ? lateBy(todays[0].inAt, s, u) : 0}
             stale={stale ? `You didn't punch out on ${fmtRange(stale.workDate, stale.workDate)} (in at ${cairoTime(stale.inAt)}). Open Attendance and tap “Ask HR to fix” on that day.` : null}
-            todayNote={todayLeave ? (todayLeave.type === "wfh" ? "You're working from home today. Punch in when you start." : `You're on ${LEAVE_TYPES[leaveTypeOf(todayLeave.type)].label.toLowerCase()} leave today.`)
+            todayNote={todayLeave ? (todayLeave.type === "wfh" ? "You're working from home today. Punch in when you start." : todayLeave.type === "exam" ? "Today is your exam day off. Good luck!" : `You're on ${LEAVE_TYPES[leaveTypeOf(todayLeave.type)].label.toLowerCase()} leave today.`)
               : myPlan.mode === "off" ? "Today is one of your days off. Enjoy it."
               : myPlan.mode === "home" ? `Today is a home day${myPlan.half ? " (half day)" : ""}. Punch in when you start.`
               : myPlan.half ? "Today is a half day for you." : null}

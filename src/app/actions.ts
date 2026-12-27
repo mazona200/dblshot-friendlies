@@ -30,11 +30,11 @@ import { getCeo, getSettings, openPunch, placeFor as gpsPlace, rangeCheck, wfhAp
 import { clientIp, onOfficeNetwork } from "@/lib/ip";
 import { newKioskKey, newKioskSecret, verifyQrToken } from "@/lib/qr";
 import { cairoTime } from "@/lib/time";
-import { CASUAL_IN_A_ROW, CASUAL_ROW_ERROR, casualRun, LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
+import { CASUAL_IN_A_ROW, CASUAL_ROW_ERROR, casualRun, LEAVE_TYPES, leaveTypeOf, MAX_PICKED, spansOf, type Span } from "@/lib/leave";
 import { parsePlan, planFor, rulesFor, type WeekSchedule } from "@/lib/schedule";
 import { normalizePrefs } from "@/lib/prefs";
 import { isWorkingDay as isWorkingDayISO } from "@/lib/time";
-import { addDays as addDaysISO, cairoDate, cairoStamp, countWorkingDays, DAY, fmtRange, isISO, toT } from "@/lib/time";
+import { addDays as addDaysISO, cairoDate, cairoStamp, countWorkingDays, DAY, fmtRange, isISO, isRealDay, toT } from "@/lib/time";
 import { hrIds, notify } from "@/lib/notify";
 import { APNS_PREFIX, FCM_PREFIX, sendPush } from "@/lib/push";
 import { DOC_MAX, DOC_TYPES, PHOTO_MAX, PHOTO_TYPES, readUpload } from "@/lib/files";
@@ -291,23 +291,30 @@ export async function submitRequest(_: ActionState, fd: FormData): Promise<Actio
   const u = await requireUser();
   const s = await getSettings();
   const type = str(fd, "type");
-  const start = str(fd, "start"), end = str(fd, "end");
-  const half = fd.get("half") === "on" && start === end;
+  // Either one range (start and end), or days picked one by one (dates, comma separated).
+  const picked = [...new Set(str(fd, "dates").split(",").filter(Boolean))].sort();
+  const start = picked[0] ?? str(fd, "start"), end = picked.at(-1) ?? str(fd, "end");
+  const half = fd.get("half") === "on";
   const note = str(fd, "note").slice(0, 500);
   if (!(type in LEAVE_TYPES)) return fail("Pick what kind of request this is.");
-  if (!isISO(start) || !isISO(end)) return fail("Pick both dates.");
+  if (!picked.length && fd.has("dates")) return fail("Tap at least one day.");
+  if (picked.length > MAX_PICKED) return fail(`Pick up to ${MAX_PICKED} days at a time.`);
+  if (!picked.every(isRealDay) || !isISO(start) || !isISO(end)) return fail(picked.length ? "Pick valid days." : "Pick both dates.");
   if (end < start) return fail("The end date is before the start date.");
   if (toT(end) - toT(start) > 120 * DAY) return fail("That range is longer than 4 months. Split it into smaller requests.");
   if (toT(start) < toT(cairoDate()) - 60 * DAY) return fail("That's more than 60 days ago. Ask HR to log it for you.");
   if (type === "other" && !note) return fail("Add a note so your manager knows what this is.");
-  const days = countWorkingDays(start, end, half, rulesFor(s, u));
-  if (days === 0) return fail("Those dates are all weekend, public holidays or your days off.");
+  const rules = rulesFor(s, u);
+  const spans: Span[] = picked.length ? spansOf(picked, half) : [{ startDate: start, endDate: end, half: half && start === end }];
+  const daysIn = (x: Span) => countWorkingDays(x.startDate, x.endDate, x.half, rules);
+  const dayOff = spans.find((x) => daysIn(x) === 0);
+  if (dayOff) return fail(spans.length > 1 ? `${fmtRange(dayOff.startDate, dayOff.endDate)} is a weekend, public holiday or your day off.` : "Those dates are all weekend, public holidays or your days off.");
   const doc = await readUpload(fd.get("document"), DOC_TYPES, DOC_MAX);
   if (doc && !doc.ok) return fail(doc.error);
 
   const db = await getDb();
   const overlap = await db
-    .select({ id: schema.leaveRequests.id })
+    .select({ startDate: schema.leaveRequests.startDate, endDate: schema.leaveRequests.endDate })
     .from(schema.leaveRequests)
     .where(
       and(
@@ -316,9 +323,9 @@ export async function submitRequest(_: ActionState, fd: FormData): Promise<Actio
         lte(schema.leaveRequests.startDate, end),
         gte(schema.leaveRequests.endDate, start),
       ),
-    )
-    .limit(1);
-  if (overlap.length) return fail("You already have a request covering some of these dates.");
+    );
+  const taken = spans.find((x) => overlap.some((o) => o.startDate <= x.endDate && o.endDate >= x.startDate));
+  if (taken) return fail(spans.length > 1 ? `You already have a request covering ${fmtRange(taken.startDate, taken.endDate)}.` : "You already have a request covering some of these dates.");
   if (type === "casual") {
     const others = await db
       .select({ startDate: schema.leaveRequests.startDate, endDate: schema.leaveRequests.endDate, half: schema.leaveRequests.half })
@@ -330,7 +337,7 @@ export async function submitRequest(_: ActionState, fd: FormData): Promise<Actio
         lte(schema.leaveRequests.startDate, addDaysISO(end, 14)),
         gte(schema.leaveRequests.endDate, addDaysISO(start, -14)),
       ));
-    if (casualRun({ startDate: start, endDate: end, half }, others, rulesFor(s, u)) > CASUAL_IN_A_ROW) return fail(CASUAL_ROW_ERROR);
+    if (spans.some((x) => casualRun(x, [...others, ...spans.filter((o) => o !== x)], rules) > CASUAL_IN_A_ROW)) return fail(CASUAL_ROW_ERROR);
   }
 
   const ceo = await getCeo();
@@ -345,15 +352,18 @@ export async function submitRequest(_: ActionState, fd: FormData): Promise<Actio
     status = "pending_manager";
     managerId = u.managerId;
   }
-  const [created] = await db.insert(schema.leaveRequests).values({ userId: u.id, type, startDate: start, endDate: end, half, days, note: note || null, status, managerId, ...extra }).returning({ id: schema.leaveRequests.id });
-  if (doc?.ok) await db.insert(schema.requestDocuments).values({ requestId: created.id, userId: u.id, filename: doc.name, mime: doc.mime, size: doc.size, data: doc.data });
-  const desc = what({ type, startDate: start, endDate: end });
-  if (status === "pending_manager") await notify([managerId], { title: `${u.name} sent a request`, body: desc, href: "/approvals", tone: "action" });
-  if (status === "pending_ceo") await notify([ceo?.id], { title: `${u.name} sent a request`, body: desc, href: "/approvals", tone: "action" });
+  // Separate days are separate requests, so each one can be approved, declined or cancelled on its own.
+  const created = await db.insert(schema.leaveRequests).values(spans.map((x) => ({ userId: u.id, type, ...x, days: daysIn(x), note: note || null, status, managerId, ...extra }))).returning({ id: schema.leaveRequests.id });
+  if (doc?.ok) for (const c of created) await db.insert(schema.requestDocuments).values({ requestId: c.id, userId: u.id, filename: doc.name, mime: doc.mime, size: doc.size, data: doc.data });
+  const listed = spans.slice(0, 5).map((x) => fmtRange(x.startDate, x.endDate)).join(", ") + (spans.length > 5 ? ` and ${spans.length - 5} more` : "");
+  const desc = `${LEAVE_TYPES[leaveTypeOf(type)].label.toLowerCase()} · ${listed}`;
+  const sent = spans.length > 1 ? `sent ${spans.length} requests` : "sent a request";
+  if (status === "pending_manager") await notify([managerId], { title: `${u.name} ${sent}`, body: desc, href: "/approvals", tone: "action" });
+  if (status === "pending_ceo") await notify([ceo?.id], { title: `${u.name} ${sent}`, body: desc, href: "/approvals", tone: "action" });
   // FYI copy (e.g. a team lead who should know, but doesn't approve). Only type and dates, never the note.
   if (u.ccId && u.ccId !== u.id && u.ccId !== managerId && u.ccId !== ceo?.id) {
     const [approver] = managerId ? await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, managerId)).limit(1) : [];
-    await notify([u.ccId], { title: `FYI: ${u.name} sent a request to ${approver?.name ?? "the CEO"}`, body: desc, tone: "info" });
+    await notify([u.ccId], { title: `FYI: ${u.name} ${sent} to ${approver?.name ?? "the CEO"}`, body: desc, tone: "info" });
   }
   return done(status === "approved" ? "Logged and approved." : status === "pending_manager" ? "Sent to your manager." : "Sent to the CEO for approval.");
 }
