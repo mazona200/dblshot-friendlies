@@ -12,6 +12,40 @@ export function expectedMinutes(d: DayRow, s: Settings) {
   return dayMin;
 }
 
+export type DayFigures = {
+  expected: number;
+  /** Minutes after the start time plus grace. For information: the same minutes are already inside `missing`. */
+  late: number;
+  /** Worked beyond the expected hours. */
+  extra: number;
+  /** Not worked, on a day they came in and punched out. */
+  missing: number;
+  /** Missing time forgiven by approved late arrivals and early leaves. */
+  excused: number;
+  /** Didn't come and had no leave: 1, or half on a half-day leave. */
+  absent: number;
+  /** Forgot to punch out, so the hours aren't known until HR fixes it. */
+  open: boolean;
+};
+
+/**
+ * One day of Leek wa el 3aleek. The only place these rules live, so every page and download agrees.
+ * Each minute counts once: coming late only shows up as missing time, and staying longer the same day clears it.
+ * Today isn't over, so only its lateness counts.
+ */
+export function dayFigures(d: DayRow, s: Settings, today: string, earlyBooked = 0): DayFigures {
+  const none = { expected: 0, late: d.working ? d.late : 0, extra: 0, missing: 0, excused: 0, absent: 0, open: false };
+  if (d.date >= today) return none;
+  const expected = expectedMinutes(d, s);
+  if (!d.punches.length) return { ...none, expected, absent: expected ? (d.leave?.half && d.leave.type !== "wfh" ? 0.5 : 1) : 0 };
+  const gap = Math.round(expected - d.minutes);
+  if (d.missingOut) return { ...none, expected, extra: Math.max(0, -gap), open: true };
+  // An approved late arrival also covers the grace minutes before "late" starts.
+  const booked = earlyBooked + (d.working && d.lateExcused ? d.lateExcused + s.graceMinutes : 0);
+  const excused = Math.min(booked, Math.max(0, gap));
+  return { ...none, expected, extra: Math.max(0, -gap), missing: Math.max(0, gap) - excused, excused };
+}
+
 export type MonthSummary = {
   workingDays: number;
   present: number;
@@ -25,20 +59,23 @@ export type MonthSummary = {
   streak: number;
   worked: number;
   expected: number;
-  overtime: number;
-  /** Late time left after overtime pays it back, and overtime left after covering late time. */
-  netLate: number;
-  netOvertime: number;
-  short: number;
-  /** Short time covered by booked early leave. */
-  earlyLeave: number;
+  /** All extra time, and all missing time, day by day. */
+  extra: number;
+  missing: number;
+  /** What's left after one covers the other: only one of these is ever above zero. */
+  leek: number;
+  aaleek: number;
+  /** Missing time forgiven by approved late arrivals and early leaves. */
+  excused: number;
+  /** Days worked on a weekend, holiday or day off. */
+  offDays: number;
   noRecord: number;
   missingOut: number;
 };
 
 /**
  * One person's month at a glance. Days before they joined don't count against them;
- * today counts for lateness and hours, but not for "short" or "no record" (it isn't over).
+ * today counts for lateness and hours, but not for extra, missing or absent time (it isn't over).
  */
 export function summarizeMonth(days: DayRow[], s: Settings, today: string, joined: string, early: Map<string, number> = new Map()): MonthSummary {
   const counted = days.filter((d) => d.date >= joined || d.punches.length);
@@ -49,24 +86,17 @@ export function summarizeMonth(days: DayRow[], s: Settings, today: string, joine
   const worst = late.reduce<DayRow | null>((w, d) => (!w || d.late > w.late ? d : w), null);
   const arrivals = presentDays.map((d) => cairoMinutes(d.firstIn!));
 
-  let worked = 0, expected = 0, overtime = 0, short = 0, earlyLeave = 0, noRecord = 0, missingOut = 0;
+  let worked = 0, expected = 0, extra = 0, missing = 0, excused = 0, noRecord = 0, missingOut = 0, offDays = 0;
   for (const d of counted) {
+    const f = dayFigures(d, s, today, early.get(d.date) ?? 0);
     worked += d.minutes;
-    if (d.missingOut) missingOut++;
-    if (d.date >= today) continue; // today isn't over yet
-    const target = expectedMinutes(d, s);
-    expected += target;
-    if (!d.working) { overtime += d.minutes; continue; }
-    if (!d.punches.length) {
-      if (target > 0 && d.date >= joined) { noRecord++; short += target; }
-      continue;
-    }
-    if (d.minutes > target) overtime += d.minutes - target;
-    else {
-      const forgiven = Math.min(early.get(d.date) ?? 0, target - d.minutes);
-      earlyLeave += forgiven;
-      short += target - d.minutes - forgiven;
-    }
+    expected += f.expected;
+    extra += f.extra;
+    missing += f.missing;
+    excused += f.excused;
+    noRecord += f.absent;
+    if (f.open) missingOut++;
+    if (!d.working && d.minutes > 0 && d.date < today) offDays++;
   }
 
   // On-time streak: most recent working days first, stop at the first late or missed day.
@@ -78,6 +108,7 @@ export function summarizeMonth(days: DayRow[], s: Settings, today: string, joine
     streak++;
   }
 
+  const balance = extra - missing;
   return {
     workingDays: working.length,
     present: presentDays.length,
@@ -91,11 +122,12 @@ export function summarizeMonth(days: DayRow[], s: Settings, today: string, joine
     streak,
     worked: Math.round(worked),
     expected: Math.round(expected),
-    overtime: Math.round(overtime),
-    netLate: Math.max(0, lateTotal - Math.round(overtime)),
-    netOvertime: Math.max(0, Math.round(overtime) - lateTotal),
-    short: Math.round(short),
-    earlyLeave: Math.round(earlyLeave),
+    extra,
+    missing,
+    leek: Math.max(0, balance),
+    aaleek: Math.max(0, -balance),
+    excused,
+    offDays,
     noRecord,
     missingOut,
   };
@@ -135,5 +167,5 @@ export function todayStatus(d: DayRow | undefined, s: Settings, now = new Date()
 /** Minutes since midnight as a 12-hour clock time, e.g. "1:05 PM". */
 export const hhmm = (min: number) => clock12(min);
 
-/** Last day of the month to make up late time with overtime. Attendance is settled after it. */
+/** Last day of the month to make up missing time with extra time. Attendance is settled after it. */
 export const COVER_BY_DAY = 20;

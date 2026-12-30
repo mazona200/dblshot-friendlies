@@ -66,7 +66,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     recentAnnouncements(6),
     earlyLeaveUsed(u.id, today),
   ]);
-  // Late time this month, and how much overtime has made up for it so far (the 20th is the last day to make it up).
+  // Extra and missing time since the 21st (the 20th is the last day to make it up).
   const period = periodOf(today);
   const excused = excusesOf(early.rows);
   const monthPunches = tracksAttendance(u) ? await punchesFor(u.id, periodBounds(period).from, today) : [];
@@ -76,7 +76,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const monthSum = tracksAttendance(u)
     ? summarizeMonth(monthDays, s, today, cairoDate(u.createdAt), excused.early)
     : null;
-  const lateCover = monthSum && monthSum.lateTotal > 0 ? { late: monthSum.lateTotal, covered: Math.min(monthSum.lateTotal, monthSum.overtime) } : null;
   const hasPushDevice = (await (await getDb()).select({ id: schema.pushSubscriptions.id }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).limit(1)).length > 0;
   const parties = celebrationsFrom(team, today, 14);
   const bdayToday = parties.filter((c) => c.kind === "birthday" && c.inDays === 0).map((c) => c.user);
@@ -173,38 +172,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
         </div>
       </div>
 
-      {monthSum ? (
-        <Overview
-          today={today}
-          first={todays[0] ? { at: cairoTime(todays[0].inAt), late: todayRow?.late ?? 0 } : null}
-          out={!current && todays.at(-1)?.outAt ? cairoTime(todays.at(-1)!.outAt!) : null}
-          working={!!current}
-          overtime={monthSum.overtime}
-          since={fmtDate(periodBounds(period).from, { weekday: undefined, year: undefined })}
-        />
-      ) : null}
-
-      {fresh.length ? (
-        <Link prefetch={false} href="/announcements" className="ann-home" transitionTypes={["nav-forward"]}>
-          <span className="ann-home-ico" aria-hidden="true">📣</span>
-          <span className="ann-home-text">
-            {fresh.map((a) => (
-              <span key={a.id} className="ann-home-item"><b>{a.title}</b><small>{a.body}</small></span>
-            ))}
-          </span>
-          <span className="ann-home-all">All news <span aria-hidden="true">→</span></span>
-        </Link>
-      ) : null}
-
-      <HomeGrid initialTab={homeTab} activity={monthSum ? <RecentActivity items={activity} /> : null} cards={{
-        today: (
-          <Suspense fallback={<div className="card block a-today"><div className="widgets"><section className="wg"><span className="wg-label">Weather</span></section><section className="wg"><span className="wg-label">Next prayer</span></section></div></div>}>
-            <TodayWidgets />
-          </Suspense>
-        ),
-        punch: !tracks ? null : (
+      {tracks ? (
         <div className="card a-punch" id="punch">
-          <PunchMap office={office} place={current ? PLACE_LABEL[current.inPlace] ?? "Location saved" : null} label={current ? "In since" : "Starts"} time={current ? cairoTime(current.inAt) : fmtClock(s.workStart)} />
+          <div className="punch-main">
           <PunchCard
             current={current ? { inAt: current.inAt.toISOString(), inTime: cairoTime(current.inAt), place: current.inPlace } : null}
             sessions={todays.filter((p) => p.outAt).map((p) => `${cairoTime(p.inAt)}–${cairoTime(p.outAt)}`)}
@@ -221,20 +191,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
             qrOnly={s.requireQr && !(todayLeave && todayLeave.type === "wfh") && myPlan.mode !== "home"}
             rangeM={s.enforceLocation && !(todayLeave && todayLeave.type === "wfh") && myPlan.mode !== "home" ? s.officeRadiusM : null}
           />
-          {lateCover ? (
+          {monthSum && (monthSum.extra || monthSum.missing) ? (
             <div className="cover-late">
               <div className="cover-head">
-                <b>Late since the 21st</b>
-                <span className={lateCover.covered >= lateCover.late ? "ok" : ""}>{fmtDuration(lateCover.covered)} of {fmtDuration(lateCover.late)} covered</span>
+                <b>{monthSum.aaleek ? `3aleek ${fmtDuration(monthSum.aaleek)}` : monthSum.leek ? `Leek ${fmtDuration(monthSum.leek)}` : "You're even"}</b>
+                <Link prefetch={false} href="/payroll" className="more-link">See why</Link>
               </div>
-              <div className="early-track" role="img" aria-label={`${fmtDuration(lateCover.covered)} of ${fmtDuration(lateCover.late)} late time covered by overtime`}>
-                <i style={{ width: `${Math.round((lateCover.covered / lateCover.late) * 100)}%` }} />
-              </div>
-              <p className="hint">{lateCover.covered >= lateCover.late
-                ? "All covered by overtime. Nice 👏"
+              <p className="hint">{!monthSum.aaleek
+                ? `${fmtDuration(monthSum.extra)} extra − ${fmtDuration(monthSum.missing)} missing. Nothing to make up 👏`
                 : today === periodBounds(period).to
-                  ? `Today is the last day: stay ${fmtDuration(lateCover.late - lateCover.covered)} longer to make it up.`
-                  : `Stay ${fmtDuration(lateCover.late - lateCover.covered)} longer by ${fmtDate(periodBounds(period).to, { weekday: undefined, year: undefined })} to make it up. Today's extra time counts once the day is over.`}</p>
+                  ? `Today is the last day: stay ${fmtDuration(monthSum.aaleek)} longer to make it up.`
+                  : `Stay ${fmtDuration(monthSum.aaleek)} longer by ${fmtDate(periodBounds(period).to, { weekday: undefined, year: undefined })} to make it up. Today counts once it's over.`}</p>
             </div>
           ) : null}
           {s.earlyLeaveMinutes ? (
@@ -243,7 +210,42 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
               <EarlyLeaveCard compact allowance={s.earlyLeaveMinutes} today={today} periodFrom={periodBounds(period).from} periodTo={periodBounds(period).to} booked={early.rows.map((r) => ({ id: r.id, workDate: r.workDate, minutes: r.minutes, note: r.note, status: r.status, kind: r.kind }))} />
             </details>
           ) : null}
+          </div>
+          <PunchMap office={office} place={current ? PLACE_LABEL[current.inPlace] ?? "Location saved" : null} label={current ? "In since" : "Starts"} time={current ? cairoTime(current.inAt) : fmtClock(s.workStart)} />
         </div>
+      ) : null}
+
+      {monthSum ? (
+        <Overview
+          today={today}
+          first={todays[0] ? { at: cairoTime(todays[0].inAt), late: todayRow?.late ?? 0 } : null}
+          out={!current && todays.at(-1)?.outAt ? cairoTime(todays.at(-1)!.outAt!) : null}
+          working={!!current}
+          leek={monthSum.leek}
+          aaleek={monthSum.aaleek}
+          since={fmtDate(periodBounds(period).from, { weekday: undefined, year: undefined })}
+        />
+      ) : null}
+
+      {fresh.length ? (
+        <Link prefetch={false} href="/announcements" className="ann-home" transitionTypes={["nav-forward"]}>
+          <span className="ann-home-ico" aria-hidden="true">📣</span>
+          <span className="ann-home-text">
+            {fresh.map((a) => (
+              <span key={a.id} className="ann-home-item"><b>{a.title}</b><small>{a.body}</small></span>
+            ))}
+          </span>
+          <span className="ann-home-all">All news <span aria-hidden="true">→</span></span>
+        </Link>
+      ) : null}
+
+      {monthSum ? <RecentActivity items={activity} /> : null}
+
+      <HomeGrid initialTab={homeTab} cards={{
+        today: (
+          <Suspense fallback={<div className="card block a-today"><div className="widgets"><section className="wg"><span className="wg-label">Weather</span></section><section className="wg"><span className="wg-label">Next prayer</span></section></div></div>}>
+            <TodayWidgets />
+          </Suspense>
         ),
         request: (
         <div className="card block a-form">

@@ -57,8 +57,6 @@
 
 /* ---------- punch card with the map ---------- */
 #punch { scroll-margin-top: calc(var(--safe-t, 0px) + 84px); }
-.home-card:has(> .recent) { display: grid; gap: 24px; align-content: start; }
-.home-card:has(> .recent) > * { order: 0; height: auto; min-width: 0; }
 .pmap { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; height: 270px; margin: 10px 10px 0; padding: 10px; border-radius: 20px; overflow: hidden; isolation: isolate; background: #ECECEE; }
 .pmap.drawn { height: 200px; background: url("/brand/map.svg") center / cover; }
 .pmap-chip { position: relative; min-width: 0; display: grid; line-height: 1.3; padding: 7px 16px; border-radius: 999px; background: #fff; color: #1A1F33; }
@@ -118,3 +116,36 @@ button.note:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px;
 .note-pop-in h2 { font-size: 1.35rem; padding-right: 36px; }
 .note-pop-in p { font-size: 1.02rem; line-height: 1.65; overflow-wrap: anywhere; }
 .note-pop-in .btn { margin-top: 6px; justify-self: start; }
+
+/* ---------- punch card, first on Home: the button, then the map (side by side on a laptop) ---------- */
+.stack-lg > .a-punch { grid-area: auto; display: grid; padding: 0; overflow: hidden; }
+.punch-main { min-width: 0; }
+.stack-lg > .a-punch > .pmap { margin: 0 10px 10px; height: 220px; }
+@media (min-width: 900px) {
+  .stack-lg > .a-punch { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .stack-lg > .a-punch > .pmap { height: auto; min-height: 300px; margin: 10px 10px 10px 0; }
+}
+@media (min-width: 900px) { .recent .acts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Leek wa el 3aleek: one balance, then the days behind it ---------- */
+.bal { display: grid; gap: 8px; }
+.bal p { margin: 0; }
+.bal-big { font-family: var(--f-display); font-size: clamp(2.8rem, 12vw, 4rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--gold); }
+.bal-sum { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; margin-top: 10px; padding-top: 14px; border-top: 1px solid rgba(243, 242, 232, .18); }
+.bal-sum span { display: grid; } .bal-sum small { font-size: .8rem; opacity: .8; } .bal-sum b { font-size: 1.2rem; } .bal-sum i { font-style: normal; font-size: 1.2rem; opacity: .7; }
+.bal-days { display: grid; gap: 4px; }
+.bal-how:not([open]) { gap: 0; } .bal-how summary { cursor: pointer; } .bal-how summary h2 { display: inline; }
+.bal-how ul { margin: 12px 0; padding-left: 18px; display: grid; gap: 8px; } .bal-how .hint { margin: 0; }
+.bal-list { display: grid; margin: 0; padding: 4px 18px; list-style: none; border-radius: var(--r); background: var(--surface); box-shadow: var(--card-shadow); }
+.bal-list li + li { border-top: 1px solid var(--line); }
+.bal-list li:not(:has(> a)), .bal-list li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 12px 0; color: inherit; text-decoration: none; }
+.bal-date { display: grid; } .bal-date small, .bal-note { font-size: .86rem; color: var(--muted); }
+.bal-list li b.num, .bal-list li > b { justify-self: end; text-align: right; }
+.bal-list .bal-note { grid-row: 2; grid-column: 1; } .bal-list .bal-note:empty { display: none; }
+.bal-list .people b small, .bal-list a > b small { display: block; font-size: .76rem; font-weight: 600; }
+.bal-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.bal-list .up { color: var(--ok); } .bal-list .down { color: var(--bad); } .bal-list .fix { color: var(--warn); font-size: .9rem; } .bal-list .nil { color: var(--muted); font-weight: 500; }
+@media (min-width: 760px) {
+  .bal-list li:not(:has(> a)), .bal-list li > a { grid-template-columns: minmax(200px, 1fr) minmax(0, 1fr) minmax(110px, auto); }
+  .bal-list .bal-note { grid-row: auto; grid-column: auto; } .bal-list .bal-note:empty { display: block; }
+}

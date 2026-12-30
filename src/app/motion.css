@@ -121,7 +121,7 @@ details.menu[open] .menu-pop { animation: menu-in .22s var(--ease-out); transfor
     linear-gradient(160deg, #22386b 0%, #16274e 58%, #0f1c3d 100%);
   box-shadow: 0 28px 60px -34px rgba(13, 24, 52, .75), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
-.navy .stats dd, .navy .big, .navy .leek-big b { text-shadow: 0 0 26px rgba(252, 185, 18, .18); }
+.navy .stats dd, .navy .big { text-shadow: 0 0 26px rgba(252, 185, 18, .18); }
 
 /* ---------- motion off ---------- */
 .app-shell[data-motion="off"] *, .app-shell[data-motion="off"] *::before, .app-shell[data-motion="off"] *::after { animation: none !important; transition: none !important; }

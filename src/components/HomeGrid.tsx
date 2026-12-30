@@ -12,8 +12,8 @@ function rememberTab(t: TabId) {
   document.cookie = `home-tab=${t}; path=/; max-age=31536000; samesite=lax`;
 }
 
-/** Lays out the home cards in the person's chosen columns and order, live. On phones: punch first, then tabs. */
-export function HomeGrid({ cards, initialTab = "today", activity }: { cards: Partial<Record<CardId, React.ReactNode>>; initialTab?: TabId; activity?: React.ReactNode }) {
+/** Lays out the home cards in the person's chosen columns and order, live. On phones: in tabs. The punch card sits above it, always first. */
+export function HomeGrid({ cards, initialTab = "today" }: { cards: Partial<Record<CardId, React.ReactNode>>; initialTab?: TabId }) {
   const { prefs } = usePrefs();
   const [tab, setTab] = useState<TabId>(initialTab);
   // Remembered in a cookie so the server opens Home on the same tab next time (no flash).
@@ -25,7 +25,7 @@ export function HomeGrid({ cards, initialTab = "today", activity }: { cards: Par
     return () => clearTimeout(t);
   }, []);
   const shown = (id: CardId) => !prefs.hidden.includes(id) && cards[id];
-  const col = (ids: CardId[]) => ids.filter(shown).map((id) => <div key={id} className="home-card" data-card={id} data-group={groupOf(id)}>{cards[id]}{id === "punch" ? activity : null}</div>);
+  const col = (ids: CardId[]) => ids.filter(shown).map((id) => <div key={id} className="home-card" data-card={id} data-group={groupOf(id)}>{cards[id]}</div>);
   const left = col(prefs.left);
   const right = col(prefs.right);
   const tabs = TABS.filter((t) => t.cards.some((id) => shown(id)));

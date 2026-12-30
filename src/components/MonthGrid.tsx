@@ -3,7 +3,7 @@ import type { DayRow } from "@/lib/data";
 import { addDays, fmtDuration, periodBounds, toT } from "@/lib/time";
 
 type Kind = "ontime" | "late" | "home" | "leave" | "missing" | "off" | "future" | "today" | "before";
-const LEGEND: [Kind, string][] = [["ontime", "On time"], ["late", "Late"], ["home", "From home"], ["leave", "Leave"], ["missing", "No record"], ["off", "Off"]];
+const LEGEND: [Kind, string][] = [["ontime", "On time"], ["late", "Late"], ["home", "From home"], ["leave", "Leave"], ["missing", "Absent"], ["off", "Off"]];
 
 /** The attendance period (21st to the 20th) as a calendar: one coloured square per day. Tapping a day jumps to it in the list below. */
 export function MonthGrid({ month, days, today, joined }: { month: string; days: DayRow[]; today: string; joined: string }) {
@@ -23,7 +23,7 @@ export function MonthGrid({ month, days, today, joined }: { month: string; days:
     else if (!r.working) { kind = "off"; title = "Off"; }
     else if (d === today) { kind = "today"; title = "Today"; }
     else if (d < joined) { kind = "before"; title = ""; }
-    else { kind = "missing"; title = "No record"; }
+    else { kind = "missing"; title = "Absent"; }
     cells.push({ date: d, kind, title });
   }
   return (

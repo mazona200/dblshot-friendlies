@@ -163,20 +163,20 @@ export async function runAlerts(now = new Date()) {
     }
   }
 
-  // Late time can be made up until the 20th: a heads-up 3 days before, then a "last day" nudge on the 20th.
+  // Missing time can be made up until the 20th: a heads-up 3 days before, then a "last day" nudge on the 20th.
   const dayOfMonth = Number(today.slice(8));
   const lastDay = dayOfMonth === COVER_BY_DAY;
   if ((dayOfMonth === COVER_BY_DAY - 3 || lastDay) && minute >= 10 * 60 && minute < (lastDay ? 17 : 14) * 60 && (await once(`cover-late:${today}`))) {
     const rows = await payrollFor(periodOf(today));
     for (const r of rows) {
-      if (lastDay && r.netLate <= 0) continue; // the last-day nudge is only for people who still owe time
-      await notify([r.id], r.netLate > 0
-        ? { title: lastDay ? `⏰ Last day: ${fmtDuration(r.netLate)} late time to cover` : `⏳ ${fmtDuration(r.netLate)} late time to cover`,
+      if (lastDay && r.aaleek <= 0) continue; // the last-day nudge is only for people who still owe time
+      await notify([r.id], r.aaleek > 0
+        ? { title: lastDay ? `⏰ Last day: ${fmtDuration(r.aaleek)} to make up` : `⏳ ${fmtDuration(r.aaleek)} to make up`,
             body: lastDay
-              ? `Today is the last day to make up late time. Stay a little longer before you punch out (overtime already counted).`
-              : `You can make up late time until the ${COVER_BY_DAY}th. Stay a little longer before then (overtime already counted).`,
-            href: "/attendance", tone: "action" }
-        : { title: "✅ No late time to cover", body: `Late time is settled on the ${COVER_BY_DAY}th, and you're all clear this month. Nice.`, href: "/attendance", tone: "good" });
+              ? `Today is the last day to make up missing time. Stay a little longer before you punch out (your extra time is already counted).`
+              : `You can make up missing time until the ${COVER_BY_DAY}th. Stay a little longer before then (your extra time is already counted).`,
+            href: "/payroll", tone: "action" }
+        : { title: "✅ No time to make up", body: `Missing time is settled on the ${COVER_BY_DAY}th, and you're all clear this month. Nice.`, href: "/attendance", tone: "good" });
     }
     sent.push(`cover-late${lastDay ? "-last" : ""} → ${rows.length}`);
   }

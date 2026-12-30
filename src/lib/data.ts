@@ -291,6 +291,9 @@ export function buildDays(month: string, punches: Punch[], leaves: LeaveRequest[
     const leave = leaves.find((l) => l.status === "approved" && l.startDate <= d && l.endDate >= d) ?? null;
     const firstIn = ps[0]?.inAt ?? null;
     const closed = ps.filter((p) => p.outAt);
+    // Leave moves the start: a whole day off can't be late, and a half day may be the morning.
+    const away = leave && leave.type !== "wfh" ? leave : null;
+    const rawLate = !firstIn || (away && !away.half) ? 0 : Math.max(0, lateBy(firstIn, s, who) - (away ? (s.dayHours * 60) / 2 : 0));
     out.push({
       date: d,
       working: isWorkingDay(d, rules),
@@ -299,8 +302,8 @@ export function buildDays(month: string, punches: Punch[], leaves: LeaveRequest[
       firstIn,
       lastOut: closed.length ? closed[closed.length - 1].outAt : null,
       missingOut: ps.some((p) => !p.outAt && p.workDate !== today),
-      late: firstIn ? Math.max(0, lateBy(firstIn, s, who) - (lateExcused.get(d) ?? 0)) : 0,
-      lateExcused: firstIn ? Math.min(lateBy(firstIn, s, who), lateExcused.get(d) ?? 0) : 0,
+      late: Math.max(0, rawLate - (lateExcused.get(d) ?? 0)),
+      lateExcused: Math.min(rawLate, lateExcused.get(d) ?? 0),
       leave,
       places: [...new Set(ps.map((p) => p.inPlace))],
       half: planFor(who, d).half,

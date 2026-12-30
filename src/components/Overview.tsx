@@ -19,9 +19,9 @@ function Clock({ t }: { t: string }) {
   return <>{n.padStart(5, "0")} <small>{ap}</small></>;
 }
 
-/** Today at a glance: punched in, punched out, break left and overtime. */
-export function Overview({ today, first, out, working, overtime, since }: { today: string; first: { at: string; late: number } | null; out: string | null; working: boolean; overtime: number; since: string }) {
-  const h = Math.floor(overtime / 60), m = overtime % 60; // shown as 1:47 h, or 26 min
+/** Today at a glance: punched in, punched out, break left and the balance of extra and missing time. */
+export function Overview({ today, first, out, working, leek, aaleek, since }: { today: string; first: { at: string; late: number } | null; out: string | null; working: boolean; leek: number; aaleek: number; since: string }) {
+  const min = leek || aaleek, h = Math.floor(min / 60), m = min % 60; // shown as 1:47 h, or 26 min
   return (
     <section className="overview" aria-label="Overview">
       <div className="block-head">
@@ -34,7 +34,7 @@ export function Overview({ today, first, out, working, overtime, since }: { toda
         <Tile icon="out" title="Punch out" href="/attendance" value={out ? <Clock t={out} /> : "--:--"} pill={out ? { text: "Done", tone: "plain" } : { text: "n/a", tone: "none" }}
           note={out ? "See you next time" : working ? "You're still working" : "Not yet"} />
         <BreakTile />
-        <Tile icon="over" title="Overtime" href="/attendance" value="Total" side={h ? <>{h}:{String(m).padStart(2, "0")} <small>h</small></> : <>{m} <small>min</small></>} note={`Since ${since}`} />
+        <Tile icon="over" title="Balance" href="/payroll" value={aaleek ? "3aleek" : leek ? "Leek" : "Even"} side={h ? <>{h}:{String(m).padStart(2, "0")} <small>h</small></> : <>{m} <small>min</small></>} note={`${aaleek ? "To make up" : leek ? "Extra time" : "Nothing to make up"} since ${since}`} />
       </div>
     </section>
   );

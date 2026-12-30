@@ -48,7 +48,7 @@ export function PunchMap({ office, place, label, time }: { office: Office | null
   const r = office.radius / metresPerPx(office.lat, z);
   const c = toPx(office.lat, office.lng, z);
   const col = Math.floor(c.x / TILE), row = Math.floor(c.y / TILE);
-  const tiles = [-2, -1, 0, 1, 2].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: col + dx, y: row + dy })));
+  const tiles = [-2, -1, 0, 1, 2].flatMap((dx) => [-2, -1, 0, 1, 2].map((dy) => ({ x: col + dx, y: row + dy })));
   const me = here ? toPx(here.lat, here.lng, z) : null;
   const dot = me && Math.abs(me.x - c.x) < 600 && Math.abs(me.y - c.y) < 300 ? { x: me.x - c.x, y: me.y - c.y } : null;
 

@@ -12,7 +12,7 @@ import { AskFix, DecideFix } from "@/components/PunchFix";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { avatarUrl } from "@/lib/files";
-import { expectedMinutes, summarizeMonth, todayStatus } from "@/lib/attendance";
+import { dayFigures, summarizeMonth, todayStatus } from "@/lib/attendance";
 import { LateChart, MonthCard, TodayCard } from "@/components/AttendanceSummary";
 import { AttendanceFilter } from "@/components/AttendanceFilter";
 import { earlyLeavesInRange, excusesOf } from "@/lib/social";
@@ -62,11 +62,6 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const fixFor = (d: string) => myFixes.filter((f) => f.workDate === d).at(-1);
   const byId = new Map(people.map((p) => [p.id, p]));
   const days = buildDays(month, punches, leaves, s, target, excuses(target.id).late);
-  const overtimeOf = (d: (typeof days)[number]) => {
-    if (!d.minutes || d.date === today) return 0;
-    if (!d.working) return d.minutes;
-    return Math.max(0, d.minutes - expectedMinutes(d, s));
-  };
   const joined = cairoDate(target.createdAt);
   const summary = summarizeMonth(days, s, today, joined, earlyOf(target.id));
   const isThisMonth = month === periodOf(today);
@@ -189,13 +184,13 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                   <Link prefetch={false} href={q(month, p.id)} className="att-person">
                     <div className="att-who">
                       <Person name={p.name} sub={p.team ?? p.title ?? undefined} small photo={avatarUrl(p)} />
-                      {m.noRecord ? <span className="pill s-rejected">{m.noRecord} day{m.noRecord === 1 ? "" : "s"} no record</span> : null}
+                      {m.noRecord ? <span className="pill s-rejected">{m.noRecord} day{m.noRecord === 1 ? "" : "s"} absent</span> : null}
                     </div>
                     <div className="att-stats">
                       <span><b>{m.present}/{m.workingDays}</b><small>present</small></span>
-                      <span className={m.netLate ? "warn" : ""} title={m.lateTotal && m.overtime ? `${fmtDuration(m.lateTotal)} late − ${fmtDuration(m.overtime)} overtime` : undefined}><b>{m.netLate ? fmtDuration(m.netLate) : "0"}</b><small>{m.lateDays ? `late after OT · ${m.lateDays}d` : "late"}</small></span>
+                      <span><b>{m.lateDays}</b><small>late {m.lateDays === 1 ? "day" : "days"}</small></span>
                       <span><b>{fmtHours(m.worked)}</b><small>worked</small></span>
-                      <span className={m.netOvertime ? "good" : ""}><b>{m.netOvertime ? fmtDuration(m.netOvertime) : "0"}</b><small>{m.lateTotal && m.overtime ? "overtime after late" : "overtime"}</small></span>
+                      <span className={m.leek ? "good" : m.aaleek ? "warn" : ""} title={`${fmtDuration(m.extra)} extra − ${fmtDuration(m.missing)} missing`}><b>{fmtDuration(m.leek || m.aaleek)}</b><small>{m.aaleek ? "3aleek" : "leek"}</small></span>
                     </div>
                   </Link>
                 </li>
@@ -227,7 +222,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           <ul className="att-days">
             {[...days].sort((a, b) => b.date.localeCompare(a.date)).map((d) => {
               const leaveLabel = d.leave ? LEAVE_TYPES[leaveTypeOf(d.leave.type)].label : null;
-              const ot = overtimeOf(d);
+              const f = dayFigures(d, s, today, earlyOf(target.id).get(d.date) ?? 0);
               const noRecord = d.working && d.date >= joined && !d.punches.length && !(d.leave && d.leave.type !== "wfh") && d.date !== today;
               const open = d.punches.find((p) => !p.outAt && p.workDate !== today);
               const fix = fixCell(d);
@@ -250,7 +245,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                         ))}
                       </div>
                     ) : (
-                      <div className="d-times none">{leaveLabel ?? (noRecord ? "No record" : "–")}</div>
+                      <div className="d-times none">{leaveLabel ?? (noRecord ? "Absent" : "–")}</div>
                     )}
                     <div className="d-tags">
                       {d.places.length ? <span className="d-place">{d.places.map((p) => PLACE_LABEL[p] ?? p).join(", ")}</span> : null}
@@ -258,8 +253,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                       {!d.working ? <span className="pill s-info">Weekend</span> : null}
                       {d.late ? <span className="pill s-pending">Late {fmtDuration(d.late)}</span> : null}
                       {d.lateExcused ? <span className="pill s-approved">⏰ {fmtDuration(d.lateExcused)} late approved</span> : null}
-                      {ot ? <span className="pill s-approved">+{fmtDuration(ot)} overtime</span> : null}
-                      {d.missingOut ? <span className="pill s-rejected">No punch-out</span> : null}
+                      {f.extra ? <span className="pill s-approved">+{fmtDuration(f.extra)} extra</span> : null}
+                      {f.missing ? <span className="pill s-rejected">−{fmtDuration(f.missing)} missing</span> : null}
+                      {d.missingOut ? <span className="pill s-rejected">Forgot to punch out</span> : null}
                       {canFix ? d.punches.map((p) => (
                         <FixPunch key={p.id} id={p.id} userId={target.id} workDate={d.date} inTime={cairoTime24(p.inAt)} outTime={p.outAt ? cairoTime24(p.outAt) : undefined}
                           label={open?.id === p.id ? "Add punch-out" : d.punches.length > 1 ? `Edit ${cairoTime(p.inAt)}` : undefined} />

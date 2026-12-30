@@ -45,7 +45,7 @@ export default async function ProfilePage() {
             <div><small>On time</small><b>{m.onTimeRate == null ? "–" : `${m.onTimeRate}%`}</b><span>{m.onTime} of {m.present} days</span></div>
             <div><small>Streak</small><b>{m.streak} 🔥</b><span>days on time in a row</span></div>
             <div><small>Late</small><b>{m.lateTotal ? fmtDuration(m.lateTotal) : "0m"}</b><span>{m.lateDays} {m.lateDays === 1 ? "day" : "days"}</span></div>
-            <div><small>Overtime</small><b>{fmtDuration(m.overtime)}</b><span>{m.netLate ? `${fmtDuration(m.netLate)} still to cover` : "late time covered"}</span></div>
+            <div><small>{m.aaleek ? "3aleek" : "Leek"}</small><b>{fmtDuration(m.leek || m.aaleek)}</b><span>{m.aaleek ? "to make up" : m.leek ? "extra time" : "nothing to make up"}</span></div>
             <div><small>Avg. arrival</small><b>{m.avgArrival == null ? "–" : hhmm(m.avgArrival)}</b><span>work starts {fmtClock(s.workStart)}</span></div>
             <div><small>Annual leave</small><b>{fmtN(bal.left)}</b><span>of {fmtN(bal.allowance)} days left</span></div>
           </div>

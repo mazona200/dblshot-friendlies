@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { requireUser, seesEveryone, tracksAttendance } from "@/lib/auth";
 import { PAYROLL_COLUMNS, payrollFor, type PayrollRow } from "@/lib/payroll";
 import { getSettings } from "@/lib/data";
-import { cairoDate, fmtDuration, fmtMonth, fmtN, fmtPeriod, isMonth, periodOf, shiftMonth } from "@/lib/time";
+import { dailyFor } from "@/lib/dailyReport";
+import { LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
+import { cairoDate, cairoTime, fmtDate, fmtDuration, fmtN, fmtPeriod, isMonth, periodBounds, periodOf, shiftMonth } from "@/lib/time";
 import { Person } from "@/components/Brand";
 
-const HIGHLIGHT = new Set(["netOvertime", "short", "netLate", "unpaid", "noRecord"]);
+const HIGHLIGHT = new Set(["leek", "aaleek", "unpaid", "noRecord", "missingOut"]);
 const GROUPS = [
   { key: "time", label: "Time" },
   { key: "leave", label: "Leave" },
@@ -16,139 +18,148 @@ const GROUPS = [
 
 const SORTS = {
   name: { label: "Name", by: (a: PayrollRow, b: PayrollRow) => a.name.localeCompare(b.name) },
-  overtime: { label: "Most overtime", by: (a: PayrollRow, b: PayrollRow) => b.netOvertime - a.netOvertime },
-  short: { label: "Most short", by: (a: PayrollRow, b: PayrollRow) => b.short - a.short },
-  late: { label: "Most late", by: (a: PayrollRow, b: PayrollRow) => b.netLate - a.netLate },
+  leek: { label: "Most leek", by: (a: PayrollRow, b: PayrollRow) => b.leek - b.aaleek - (a.leek - a.aaleek) },
+  aaleek: { label: "Most 3aleek", by: (a: PayrollRow, b: PayrollRow) => a.leek - a.aaleek - (b.leek - b.aaleek) },
 } as const;
 type SortKey = keyof typeof SORTS;
 
 const days = (n: number) => `${fmtN(n)} ${n === 1 ? "day" : "days"}`;
-const pct = (worked: number, expected: number) => (expected ? Math.min(100, Math.round((worked / expected) * 100)) : 0);
+const sum = (r: PayrollRow) => `${fmtDuration(r.extra)} extra − ${fmtDuration(r.missing)} missing`;
 
-export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ month?: string; sort?: string }> }) {
+/** Days HR has to look at. They are counted as days, never as hours. */
+function toSort(r: PayrollRow) {
+  return [
+    r.noRecord ? { n: r.noRecord, text: "absent with no leave" } : null,
+    r.missingOut ? { n: r.missingOut, text: "with no punch-out" } : null,
+    r.unpaid ? { n: r.unpaid, text: "unpaid leave" } : null,
+  ].filter((x) => x !== null);
+}
+
+export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ month?: string; sort?: string; user?: string }> }) {
   const u = await requireUser();
   const own = !seesEveryone(u); // employees only ever load their own row
   if (own && !tracksAttendance(u)) redirect("/");
   const sp = await searchParams;
   const month = isMonth(sp.month) ? sp.month : periodOf(cairoDate());
   const sort: SortKey = sp.sort && sp.sort in SORTS ? (sp.sort as SortKey) : "name";
-  const [all, s] = await Promise.all([payrollFor(month, own ? u.id : undefined), getSettings()]);
+  const who = own ? u.id : Number(sp.user) || undefined;
+  const [all, s, daily] = await Promise.all([payrollFor(month, who), getSettings(), who ? dailyFor(month, who) : []]);
   const rows = [...all].sort((a, b) => SORTS[sort].by(a, b) || a.name.localeCompare(b.name));
+  const one = who ? rows[0] : undefined;
   const waiting = rows.reduce((a, r) => a + r.waiting, 0);
-  const totals = Object.fromEntries(PAYROLL_COLUMNS.map((c) => [c.key, rows.reduce((a, r) => a + (r[c.key] as number), 0)])) as Record<keyof PayrollRow, number>;
-  const href = (m: string, so: SortKey = sort) => `/payroll?month=${m}${so === "name" ? "" : `&sort=${so}`}`;
-  const dayHref = (id: number) => `/attendance?month=${month}${own ? "" : `&user=${id}`}`;
+  const href = (m: string, so: SortKey = sort, id = own ? undefined : who) => `/payroll?month=${m}${so === "name" ? "" : `&sort=${so}`}${id ? `&user=${id}` : ""}`;
   const viewOnly = u.isHr && !u.isAdmin && !u.isCeo && !u.isOwner;
   const groupSpan = (g: string) => PAYROLL_COLUMNS.filter((c) => c.group === g).length;
+  const title = one && !own ? one.name : "Leek wa el 3aleek";
+  const list = daily.filter(({ day: d, figures: f }) => d.working || d.punches.length || f.extra).reverse();
 
   return (
     <div className="stack-lg">
       <div className="view-head">
-        <div className="titles"><span className="label">{own ? "ليك وعليك · Only you, HR and management" : viewOnly ? "HR · view only" : "ليك وعليك · Private"}</span><SplitText text="Leek wa el 3aleek" /></div>
+        <div className="titles"><span className="label">{own ? "ليك وعليك · Only you, HR and management" : one ? "Leek wa el 3aleek" : viewOnly ? "HR · view only" : "ليك وعليك · Private"}</span><SplitText text={title} /></div>
         <div className="month-step">
           <Link prefetch={false} className="btn" href={href(shiftMonth(month, -1))} aria-label="Previous period">‹</Link>
           <strong>{fmtPeriod(month)}</strong>
           <Link prefetch={false} className="btn" href={href(shiftMonth(month, 1))} aria-label="Next period">›</Link>
         </div>
         <div className="row-wrap">
-          <a className="btn primary" style={{ padding: "10px 20px" }} href={`/api/payroll?month=${month}`} title="One row per person per day: punch in, punch out, late and overtime">Daily CSV <span className="arr" aria-hidden="true">↓</span></a>
-          <a className="btn" href={`/api/payroll?month=${month}&type=summary`} title="One row per person with the totals">Totals CSV <span className="arr" aria-hidden="true">↓</span></a>
+          {one && !own ? <>
+            <Link prefetch={false} className="btn" href={href(month, sort, 0)}>Everyone</Link>
+            <Link prefetch={false} className="btn" href={`/attendance?month=${month}&user=${one.id}`}>Attendance</Link>
+          </> : <>
+            <a className="btn primary" style={{ padding: "10px 20px" }} href={`/api/payroll?month=${month}`} title="One row per person per day: punch in, punch out, extra and missing time">Daily CSV <span className="arr" aria-hidden="true">↓</span></a>
+            <a className="btn" href={`/api/payroll?month=${month}&type=summary`} title="One row per person with the totals">Totals CSV <span className="arr" aria-hidden="true">↓</span></a>
+          </>}
         </div>
       </div>
 
       {waiting ? (
-        <div className="warn-line">{waiting} {waiting === 1 ? "request touching this period is" : "requests touching this period are"} still waiting for approval{own ? "." : ". Decide them before running payroll."}</div>
+        <div className="warn-line">{waiting} {waiting === 1 ? "request in this period is" : "requests in this period are"} still waiting for approval.</div>
       ) : null}
 
-      <section className="leek-sum">
-        <div className="navy leek-hours">
-          <span className="label">{fmtPeriod(month)}{own ? "" : ` · ${rows.length} ${rows.length === 1 ? "person" : "people"}`}</span>
-          <div className="leek-big">
-            <b>{fmtDuration(totals.worked)}</b>
-            <span>worked of {fmtDuration(totals.expected)} expected so far</span>
+      {one ? (
+        <section className="navy bal" aria-label="Balance">
+          <span className="label">{one.leek ? "Leek · ليك" : one.aaleek ? "3aleek · عليك" : "Even"}</span>
+          <b className="bal-big num">{fmtDuration(one.leek || one.aaleek)}</b>
+          <p>{one.leek ? `${own ? "You worked" : "Worked"} more than needed. Nothing to make up.` : one.aaleek && cairoDate() > periodBounds(month).to ? "Missing time that wasn't made up before this period closed." : one.aaleek ? `Still to make up by ${fmtDate(periodBounds(month).to, { weekday: undefined, year: undefined })}.` : "Nothing extra and nothing to make up."}</p>
+          <div className="bal-sum">
+            <span><small>Extra</small><b className="num">{fmtDuration(one.extra)}</b></span>
+            <i aria-hidden="true">−</i>
+            <span><small>Missing</small><b className="num">{fmtDuration(one.missing)}</b></span>
+            <i aria-hidden="true">=</i>
+            <span><small>{one.aaleek ? "3aleek" : "Leek"}</small><b className="num">{fmtDuration(one.leek || one.aaleek)}</b></span>
           </div>
-          <div className="leek-meter on-navy" aria-hidden="true"><i style={{ width: `${pct(totals.worked, totals.expected)}%` }} /></div>
-          <span className="muted">{days(totals.present)} present · {fmtN(totals.homeDays)} from home · {fmtN(totals.wfh)} WFH</span>
-        </div>
-        <div className="leek-side plus">
-          <span className="leek-tag">Leek <small>{own ? "in your favour" : "owed to the team"}</small></span>
-          <dl>
-            <div><dt>Overtime <small>after late</small></dt><dd className={totals.netOvertime ? undefined : "nil"}>{totals.netOvertime ? fmtDuration(totals.netOvertime) : "–"}</dd></div>
-            <div><dt>Weekend / holiday</dt><dd className={totals.weekendDays ? undefined : "nil"}>{totals.weekendDays ? days(totals.weekendDays) : "–"}</dd></div>
-          </dl>
-        </div>
-        <div className="leek-side minus">
-          <span className="leek-tag">3aleek <small>{own ? "against you" : "against the team"}</small></span>
-          <dl>
-            <div><dt>Short</dt><dd className={totals.short ? undefined : "nil"}>{totals.short ? fmtDuration(totals.short) : "–"}</dd></div>
-            <div><dt>Late <small>after overtime</small></dt><dd className={totals.netLate ? undefined : "nil"}>{totals.netLate ? fmtDuration(totals.netLate) : "–"}</dd></div>
-            <div><dt>Unpaid</dt><dd className={totals.unpaid ? undefined : "nil"}>{totals.unpaid ? days(totals.unpaid) : "–"}</dd></div>
-            <div><dt>No record</dt><dd className={totals.noRecord ? undefined : "nil"}>{totals.noRecord ? days(totals.noRecord) : "–"}</dd></div>
-          </dl>
-        </div>
-      </section>
+        </section>
+      ) : null}
+      {one && toSort(one).length ? (
+        <div className="warn-line bal-days"><b>To sort out with HR (not in the hours above)</b>{toSort(one).map((x) => <span key={x.text}>{days(x.n)} {x.text}</span>)}</div>
+      ) : null}
 
-      {rows.length ? (
+      <details className="card block bal-how" open={own || undefined}>
+        <summary><h2>How is it counted?</h2></summary>
+        <ul>
+          <li><b>Extra</b> is time after your {fmtN(s.dayHours)} hours, plus any work on a day off.</li>
+          <li><b>Missing</b> is time under your {fmtN(s.dayHours)} hours, from coming late or leaving early. Approved late arrivals and early leaves are not counted.</li>
+          <li><b>Extra covers missing.</b> What&apos;s left is leek (for you) or 3aleek (to make up).</li>
+        </ul>
+        <p className="hint">Example: you come 1 hour late and stay 1 hour later, so the day is even. If you leave at the normal time, 1 hour is missing. Today counts once it&apos;s over.</p>
+      </details>
+
+      {one ? (
         <section className="stack">
-          <div className="leek-bar">
-            <h2>{own ? "Your details" : "Everyone"}</h2>
-            {own ? null : <nav className="seg" aria-label="Sort">
-              {(Object.keys(SORTS) as SortKey[]).map((k) => (
-                <Link prefetch={false} key={k} href={href(month, k)} aria-current={k === sort ? "true" : undefined} scroll={false}>{SORTS[k].label}</Link>
-              ))}
-            </nav>}
-          </div>
-          <ul className="leek-list">
-            {rows.map((r) => {
-              const leave = [
-                r.annual + r.casual ? `${fmtN(r.annual + r.casual)} annual` : "",
-                r.sick ? `${fmtN(r.sick)} sick` : "",
-                r.wfh ? `${fmtN(r.wfh)} WFH` : "",
-                r.other ? `${fmtN(r.other)} other` : "",
-              ].filter(Boolean);
+          <h2>Day by day</h2>
+          {list.length ? <ul className="bal-list">
+            {list.map(({ day: d, today, figures: f }) => {
+              const last = d.punches.at(-1);
+              const leave = d.leave && d.leave.type !== "wfh" ? LEAVE_TYPES[leaveTypeOf(d.leave.type)].label : null;
               return (
-                <li key={r.id}>
-                  <Link prefetch={false} href={dayHref(r.id)} className="leek-row" title="See every day">
-                    <div className="leek-who">
-                      <Person name={r.name} sub={r.team ?? undefined} small />
-                      <div className="leek-work">
-                        <span><b>{fmtDuration(r.worked)}</b> of {fmtDuration(r.expected)}</span>
-                        <span className="muted">{r.present}/{r.workingDays} days</span>
-                      </div>
-                      <div className="leek-meter" aria-hidden="true"><i style={{ width: `${pct(r.worked, r.expected)}%` }} /></div>
-                    </div>
-                    <dl className="leek-col plus">
-                      <dt className="leek-tag">Leek</dt>
-                      <dd><span>Overtime</span><b className={r.netOvertime ? undefined : "nil"} title={r.overtime && r.lateMin ? `${fmtDuration(r.overtime)} overtime − ${fmtDuration(r.lateMin)} late` : undefined}>{r.netOvertime ? fmtDuration(r.netOvertime) : "–"}</b></dd>
-                      <dd><span>Weekend</span><b className={r.weekendDays ? undefined : "nil"}>{r.weekendDays ? days(r.weekendDays) : "–"}</b></dd>
-                    </dl>
-                    <dl className="leek-col minus">
-                      <dt className="leek-tag">3aleek</dt>
-                      <dd><span>Short</span><b className={r.short ? undefined : "nil"}>{r.short ? fmtDuration(r.short) : "–"}</b></dd>
-                      <dd><span>Late</span><b className={r.netLate ? undefined : "nil"} title={r.overtime && r.lateMin ? `${fmtDuration(r.lateMin)} late − ${fmtDuration(r.overtime)} overtime` : undefined}>{r.netLate ? `${fmtDuration(r.netLate)} · ${r.lateDays}d` : "–"}</b></dd>
-                      {r.overtime && r.lateMin ? <dd className="leek-net"><span>{fmtDuration(Math.min(r.overtime, r.lateMin))} of late covered by overtime</span></dd> : null}
-                      <dd><span>Unpaid</span><b className={r.unpaid ? undefined : "nil"}>{r.unpaid ? days(r.unpaid) : "–"}</b></dd>
-                      <dd><span>No record</span><b className={r.noRecord ? undefined : "nil"}>{r.noRecord ? days(r.noRecord) : "–"}</b></dd>
-                    </dl>
-                    {leave.length || r.homeDays || r.missingOut || r.waiting ? (
-                      <div className="leek-tags">
-                        {leave.map((t) => <span key={t} className="leek-chip">{t}</span>)}
-                        {r.homeDays ? <span className="leek-chip">{days(r.homeDays)} from home</span> : null}
-                        {r.missingOut ? <span className="leek-chip warn">{r.missingOut} no punch-out</span> : null}
-                        {r.waiting ? <span className="pill s-pending">{r.waiting} waiting</span> : null}
-                      </div>
-                    ) : null}
-                  </Link>
+                <li key={d.date}>
+                  <span className="bal-date"><b>{fmtDate(d.date, { year: undefined })}</b><small>{d.punches.length ? `${cairoTime(d.firstIn!)} → ${last?.outAt ? cairoTime(last.outAt) : today ? "now" : "?"}` : leave ? `${leave} leave` : today ? "Not in yet" : "No punches"}</small></span>
+                  <span className="bal-note">{[f.late ? `${fmtDuration(f.late)} late` : "", f.excused ? `${fmtDuration(f.excused)} excused` : "", !d.working ? "day off" : "", leave && d.punches.length ? `${leave} leave` : ""].filter(Boolean).join(" · ")}</span>
+                  {today ? <b className="nil">Counts tomorrow</b>
+                    : f.open ? <b className="fix">Forgot to punch out</b>
+                    : f.absent ? <b className="fix">Absent</b>
+                    : f.extra ? <b className="up num">+{fmtDuration(f.extra)}</b>
+                    : f.missing ? <b className="down num">−{fmtDuration(f.missing)}</b>
+                    : <b className="nil">{leave && !d.punches.length ? "On leave" : "Even"}</b>}
                 </li>
               );
             })}
+          </ul> : <p className="muted">No days to show in this period.</p>}
+          <p className="hint">{own ? "Something wrong? Ask HR to fix the day from Attendance." : "To fix a day, open Attendance."}</p>
+        </section>
+      ) : rows.length ? (
+        <section className="stack">
+          <div className="leek-bar">
+            <h2>Everyone</h2>
+            <nav className="seg" aria-label="Sort">
+              {(Object.keys(SORTS) as SortKey[]).map((k) => (
+                <Link prefetch={false} key={k} href={href(month, k)} aria-current={k === sort ? "true" : undefined} scroll={false}>{SORTS[k].label}</Link>
+              ))}
+            </nav>
+          </div>
+          <ul className="bal-list people">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <Link prefetch={false} href={href(month, sort, r.id)} title="See every day">
+                  <Person name={r.name} sub={r.team ?? undefined} small />
+                  <span className="bal-note">{sum(r)}</span>
+                  <b className={"num " + (r.leek ? "up" : r.aaleek ? "down" : "nil")}><small>{r.leek ? "Leek" : r.aaleek ? "3aleek" : "Even"}</small>{r.leek || r.aaleek ? fmtDuration(r.leek || r.aaleek) : "0m"}</b>
+                  {toSort(r).length || r.waiting ? <span className="bal-chips">
+                    {toSort(r).map((x) => <span key={x.text} className="leek-chip warn">{days(x.n)} {x.text}</span>)}
+                    {r.waiting ? <span className="pill s-pending">{r.waiting} waiting</span> : null}
+                  </span> : null}
+                </Link>
+              </li>
+            ))}
           </ul>
+          <p className="hint">Tap a person to see how each day adds up. Absent days and forgotten punch-outs are listed as days, not taken from the hours.</p>
         </section>
       ) : (
-        <p className="muted">{own ? "Nothing to show for this period." : "No employees yet. Add people on the People page."}</p>
+        <p className="muted">{own || who ? "Nothing to show for this period." : "No employees yet. Add people on the People page."}</p>
       )}
 
-      {rows.length ? (
+      {rows.length && !who ? (
         <details className="leek-full">
           <summary>Full table <small>every column, same as the Totals CSV</small></summary>
           <div className="table-wrap leek-table">
@@ -166,7 +177,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td><Link prefetch={false} href={dayHref(r.id)} style={{ textDecoration: "none" }} title="See every day"><Person name={r.name} sub={r.team ?? undefined} small /></Link></td>
+                    <td><Link prefetch={false} href={href(month, sort, r.id)} style={{ textDecoration: "none" }} title="See every day"><Person name={r.name} sub={r.team ?? undefined} small /></Link></td>
                     {PAYROLL_COLUMNS.map((c) => {
                       const v = r[c.key] as number;
                       return <td key={c.key} className={(v ? "" : "z ") + (HIGHLIGHT.has(c.key) ? "hl" : "")}>{c.key === "waiting" && v ? <span className="pill s-pending">{v} waiting</span> : v ? (c.fmt === "dur" ? fmtDuration(v) : fmtN(v)) : "–"}</td>;
@@ -174,19 +185,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   </tr>
                 ))}
               </tbody>
-              {own ? null : <tfoot>
-                <tr><td>Total</td>{PAYROLL_COLUMNS.map((c) => <td key={c.key} className={HIGHLIGHT.has(c.key) ? "hl" : ""}>{c.key === "workingDays" ? "" : c.fmt === "dur" ? fmtDuration(totals[c.key]) : fmtN(totals[c.key])}</td>)}</tr>
-              </tfoot>}
             </table>
           </div>
         </details>
       ) : null}
-
-      <p className="hint">
-        A normal day is {fmtN(s.dayHours)} hours{own ? "" : " (change it in Settings)"}. <b>Overtime</b> is time beyond that on a working day plus all time on weekends and holidays.
-        <b> Short</b> is time missing against expected hours, including days with no record. <b>Late</b> adds up how late each first punch-in was. Overtime pays back late time first, so the cards show what&apos;s left: <b>late after overtime</b> and <b>overtime after late</b>. The table and download keep both the totals and what&apos;s left.
-        Today isn&apos;t counted until it&apos;s over. {own ? "Tap your card to see each day. Something wrong? Ask HR to fix it from Attendance." : "Tap a person to see their days."}
-      </p>
     </div>
   );
 }

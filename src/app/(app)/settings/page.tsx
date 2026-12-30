@@ -40,7 +40,7 @@ export default async function SettingsPage() {
             <label className="field"><span>Hours in a normal day</span><input type="number" name="dayHours" min={1} max={16} step={0.5} defaultValue={s.dayHours} /></label>
             <HoursField name="earlyLeaveMinutes" label="Early leave per month (hours)" minutes={s.earlyLeaveMinutes} max={16} />
           </div>
-          <p className="hint">A first punch-in after start time plus grace counts as late. Time beyond a normal day counts as overtime in Leek wa el 3aleek. Early leave is each person&apos;s monthly allowance; time they book doesn&apos;t count as short. Set 0 to turn it off.</p>
+          <p className="hint">A first punch-in after start time plus grace counts as late. In Leek wa el 3aleek, time beyond a normal day is extra and time under it is missing; extra covers missing. Early leave is each person&apos;s monthly allowance; time they book doesn&apos;t count as missing. Set 0 to turn it off.</p>
         </section>
         <section className="card block">
           <h2>Days off</h2>

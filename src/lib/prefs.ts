@@ -2,7 +2,6 @@
 
 export const CARDS = {
   today: "Weather & prayer",
-  punch: "Punch in / out",
   request: "New request",
   balance: "Leave balance",
   week: "This week",
@@ -78,8 +77,8 @@ export const DEFAULT_PREFS: Prefs = {
   motion: "calm",
   radius: "round",
   nickname: "",
-  // On phones the two columns stack left then right: punch, request, what you sent, then the rest.
-  left: ["today", "punch", "request", "requests"],
+  // On phones the two columns stack left then right: request, what you sent, then the rest.
+  left: ["today", "request", "requests"],
   right: ["balance", "mood", "celebrate", "quote", "week", "inToday", "off", "breakroom", "holidays"],
   hidden: [],
   alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true, quote: true },
