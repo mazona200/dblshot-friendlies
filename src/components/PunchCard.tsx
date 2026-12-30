@@ -134,7 +134,7 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
       </div>
       <div className="punch-state">
         <div style={{ display: "grid", gap: 6 }}>
-          <span className={"live" + (current ? "" : " off")}>{current ? `Punched in at ${current.inTime}` : sessions.length ? "Punched out" : "Not punched in yet"}</span>
+          <span className={"live" + (current ? "" : " off")}>{current ? `Punched in at ${current.inTime.replace(" ", "\u00a0")}` : sessions.length ? "Punched out" : "Not punched in yet"}</span>
           {current ? <span className="muted" style={{ fontSize: ".85rem" }}>{PLACE[current.place] ?? current.place}</span> : null}
         </div>
         <div className={"ring" + (current ? " running" : "")} role="img" aria-label={`${fmt(total)} worked today out of an 8 hour day`}>
@@ -179,7 +179,7 @@ export function PunchCard({ current, sessions, workedMin, late, stale, todayNote
       {!qrOnly ? (
         <label className="wg-switch auto-punch">
           <input type="checkbox" checked={prefs.autoPunch} onChange={() => update({ autoPunch: !prefs.autoPunch })} />
-          <span><b>Auto punch-in at the office</b><small className="muted">{prefs.autoPunch && blocked ? "Location is blocked for Friendlies, so this can't work yet. Allow it in your phone's settings." : "With the app open, you're punched in as soon as you enter the zone on the map. Punch out yourself."}</small></span>
+          <span><b>Auto punch-in at the office</b><small className="muted">{prefs.autoPunch && blocked ? "Location is blocked for Friendlies, so this can't work yet. Allow it in your phone's settings." : "Open the app in the zone on the map and you're punched in. Punch out yourself."}</small></span>
         </label>
       ) : null}
       {sessions.length ? (

@@ -164,3 +164,89 @@ button.note:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px;
 }
 .month-step .btn.to-today { width: auto; padding-inline: 16px; }
 .widgets > :only-child { grid-column: 1 / -1; }
+
+/* ---------- folded parts ---------- */
+.how > summary, .ann-new > summary { cursor: pointer; }
+.how > summary { min-height: 40px; display: flex; align-items: center; font-weight: 600; color: var(--navy-text); }
+.ann-new > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.ann-new > summary::-webkit-details-marker { display: none; }
+.ann-new > summary::after { content: "+"; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gold); color: var(--gold-ink); font-size: 1.5rem; line-height: 1; }
+.ann-new[open] > summary::after { content: "–"; background: var(--surface-2); color: var(--fg); }
+.ann-new:not([open]) { gap: 0; }
+.ann-compose { display: grid; gap: 14px; }
+.jump { display: none; }
+[id^="set-"] { scroll-margin-top: calc(var(--safe-t, 0px) + 84px); }
+
+/* ---------- phones: less scrolling, readable small text, thumb-sized controls ---------- */
+@media (max-width: 760px) {
+  .wide-only { display: none; }
+
+  /* Back sits beside the page title instead of on its own line. */
+  main.wrap:has(> .back-btn) { position: relative; }
+  main.wrap:has(> .route .view-head) > .back-btn { position: absolute; z-index: 1; top: 24px; left: max(16px, env(safe-area-inset-left, 0px)); width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  main.wrap:has(> .back-btn) .view-head > :first-child { padding-left: 56px; min-height: 48px; align-content: center; flex: 1 0 100%; }
+  .view-head .titles { gap: 2px; }
+  .view-head > .row-wrap { width: 100%; gap: 8px; }
+  .view-head > .row-wrap > .btn { flex: 1 1 auto; min-width: 0; padding-inline: 10px !important; justify-content: center; font-size: .92rem; }
+  .view-head > .btn { flex: 1 0 100%; justify-content: center; }
+  .view-head > .month-step { width: 100%; }
+  .view-head > .month-step strong { flex: 1; }
+  .month-step .btn { width: 44px; height: 44px; }
+
+  /* Punch card */
+  .a-punch .early-more > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; }
+
+  /* Recent activity: one short row each */
+  .acts { gap: 0; border-radius: 24px; background: var(--surface); box-shadow: var(--card-shadow); padding: 4px 14px; }
+  .act { grid-template: "ico what time" "ico place side" / auto minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-radius: 0; background: none; box-shadow: none; }
+  .act::before { display: none; }
+  .act + .act { border-top: 1px solid var(--line); }
+  .act > .ov-ico { grid-area: ico; } .act-what { grid-area: what; }
+  .act > .act-time { grid-area: time; justify-self: end; font-size: 1.2rem; }
+  .act > .act-place { grid-area: place; }
+  .act > .ov-pill, .act > .act-note { grid-area: side; justify-self: end; }
+  .act > .act-note { padding: 0; background: none; }
+  .act:has(> .act-note) > .ov-pill { display: none; }
+
+  /* Weather in one line, the five prayers side by side */
+  .widgets { grid-template-columns: minmax(0, 1fr); }
+  .wg-prayers { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .wg-prayers { margin-inline: -6px; }
+  .wg-prayers li { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: .75rem; white-space: nowrap; }
+  .wg-prayers li b { letter-spacing: -.04em; }
+  .wg-weather { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 16px; }
+  .wg-weather > .wg-label, .wg-weather > .wg-alert { grid-column: 1 / -1; }
+  .wg-weather > .wg-temp { grid-row: span 2; }
+  .wg-weather > .wg-credit { grid-column: 2; margin: 0; }
+
+  /* Settings shortcuts */
+  .jump { display: flex; gap: 8px; margin-inline: -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump .chip { flex: none; min-height: 40px; }
+  .save-bar.is-dirty { bottom: calc(88px + var(--safe-b)); }
+
+  /* Nothing important under 12px */
+  .pill, .role, thead th, .leek-groups th, .att-stats small, .wg-credit, .read-pill, .cal-key, .dow-sm, .cal .dow, .lc-col small, .wday b, .wday small, .hols .datebox small, .rem-date small, .g-featured-tag, .stats dt, .ring-in span, .pmap-me b, span.today, .ov-val small, .ov-pill, .stack-on-phone td[data-label]::before { font-size: .75rem; }
+  .pill, .role, thead th, .ring-in span { letter-spacing: .03em; }
+  .bottom-nav a { font-size: .72rem; }
+
+  /* 16px fields: iPhones zoom the page in on anything smaller */
+  main.wrap input:not([type="checkbox"]):not([type="radio"]), main.wrap select, main.wrap textarea { font-size: 1rem !important; }
+  main.wrap select:not(.time-in select, .req-filters select) { appearance: none; -webkit-appearance: none; padding-right: 34px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23778' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  main.wrap .card form .btn.primary:not(.sm) { width: 100%; justify-content: center; }
+  .seg a, .seg button, .doc-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; }
+}
+@media (max-width: 760px) {
+  .bal-sum { flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+  .bal-sum b { font-size: 1.05rem; white-space: nowrap; }
+}
+@media (max-width: 370px) {
+  .mc-hero b { font-size: 1.55rem; white-space: nowrap; }
+  .ov-ico, .ov-more { width: 32px; height: 32px; }
+  .ov-top b { font-size: .82rem; }
+  .pmap-find { padding-inline: 11px; gap: 6px; font-size: .76rem; }
+}
+@media (max-width: 430px) {
+  .app-shell[data-text="lg"] .ov-ico:not(.act .ov-ico), .app-shell[data-text="xl"] .ov-ico:not(.act .ov-ico) { display: none; }
+  .app-shell[data-text="lg"] .ov-top, .app-shell[data-text="xl"] .ov-top { grid-template-columns: minmax(0, 1fr) auto; padding-left: 8px; text-align: left; }
+}

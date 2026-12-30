@@ -6,8 +6,9 @@ import { ActionForm, Submit } from "./forms";
 /** HR / CEO / admins: write a new announcement. */
 export function AnnouncementComposer() {
   return (
-    <ActionForm action={postAnnouncement} className="card block ann-compose" resetOnOk>
-      <h2>New announcement</h2>
+    <details className="card block ann-new">
+    <summary><h2>New announcement</h2></summary>
+    <ActionForm action={postAnnouncement} className="ann-compose" resetOnOk>
       <label className="field"><span>Title</span><input type="text" name="title" required maxLength={120} placeholder="e.g. Office closed on Thursday" /></label>
       <label className="field"><span>Message</span><textarea name="body" required maxLength={4000} rows={4} placeholder="What does everyone need to know?" /></label>
       <div className="toggles">
@@ -16,6 +17,7 @@ export function AnnouncementComposer() {
       </div>
       <div><Submit pendingText="Posting…">Post announcement <span className="arr" aria-hidden="true">→</span></Submit></div>
     </ActionForm>
+    </details>
   );
 }
 

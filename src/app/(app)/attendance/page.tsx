@@ -109,7 +109,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     <div className="stack-lg">
       <div className="view-head">
         <div className="titles">
-          <span className="label">Attendance · {fmtPeriod(month)}</span>
+          <span className="label">Attendance<span className="wide-only"> · {fmtPeriod(month)}</span></span>
           <SplitText text={showAll ? (teamFilter ? (teamFilter === "none" ? "No team" : teamFilter) : "Everyone") : target.id === me.id ? "Your punches" : target.name} />
         </div>
         <div className="month-step">

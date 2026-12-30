@@ -207,7 +207,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
           ) : null}
           {s.earlyLeaveMinutes ? (
             <details className="early-more">
-              <summary>Late or leaving early? <span className="muted">{fmtHours(Math.max(0, s.earlyLeaveMinutes - early.minutes))} left until the {COVER_BY_DAY}th</span></summary>
+              <summary>Late or leaving early? <span className="muted">{fmtHours(Math.max(0, s.earlyLeaveMinutes - early.minutes))} left<span className="wide-only"> until the {COVER_BY_DAY}th</span></span></summary>
               <EarlyLeaveCard compact allowance={s.earlyLeaveMinutes} today={today} periodFrom={periodBounds(period).from} periodTo={periodBounds(period).to} booked={early.rows.map((r) => ({ id: r.id, workDate: r.workDate, minutes: r.minutes, note: r.note, status: r.status, kind: r.kind }))} />
             </details>
           ) : null}
