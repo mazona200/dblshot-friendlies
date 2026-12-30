@@ -1,6 +1,7 @@
 import { SplitText } from "@/components/motion";
 import { requireUser } from "@/lib/auth";
 import { recentNotifications } from "@/lib/notify";
+import { getSettings } from "@/lib/data";
 import { fmtStamp } from "@/lib/time";
 import { NoteList } from "@/components/NoteList";
 import { MarkRead } from "@/components/MarkRead";
@@ -18,7 +19,7 @@ export default async function NotificationsPage() {
         {unread ? <span className="muted">{unread} new</span> : null}
       </div>
       <PushCard />
-      <AlertPrefs />
+      <AlertPrefs off={(await getSettings()).alertsOff} />
       {notes.length ? (
         <NoteList notes={notes.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, tone: n.tone, unread: !n.readAt, iso: n.createdAt.toISOString(), when: fmtStamp(n.createdAt) }))} />
       ) : (

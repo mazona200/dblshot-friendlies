@@ -34,7 +34,7 @@ export async function TodayWidgets() {
           )}
         </section>
 
-        <PrayerTile prayers={prayers} />
+        <PrayerTile prayers={prayers} off={s.alertsOff.includes("prayer")} />
 
       </div>
     </div>

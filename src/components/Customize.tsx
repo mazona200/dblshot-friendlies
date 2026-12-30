@@ -210,6 +210,8 @@ function HomeCards({ scroller }: { scroller: React.RefObject<HTMLDivElement | nu
           </li>
         ))}
       </ul>
+      <label className="switch-row"><span className="switch-text"><strong>Prayer times on Home</strong><span className="hint">Shown next to the weather.</span></span>
+        <input type="checkbox" role="switch" className="switch" checked={prefs.showPrayer} onChange={() => update({ showPrayer: !prefs.showPrayer })} /></label>
     </>
   );
 }

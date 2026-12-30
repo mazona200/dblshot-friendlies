@@ -32,10 +32,10 @@ import { newKioskKey, newKioskSecret, verifyQrToken } from "@/lib/qr";
 import { cairoTime } from "@/lib/time";
 import { CASUAL_IN_A_ROW, CASUAL_ROW_ERROR, casualRun, LEAVE_TYPES, leaveTypeOf, MAX_PICKED, spansOf, type Span } from "@/lib/leave";
 import { parsePlan, planFor, rulesFor, type WeekSchedule } from "@/lib/schedule";
-import { normalizePrefs } from "@/lib/prefs";
+import { COMPANY_ALERTS, normalizePrefs } from "@/lib/prefs";
 import { isWorkingDay as isWorkingDayISO } from "@/lib/time";
 import { addDays as addDaysISO, cairoDate, cairoStamp, countWorkingDays, DAY, fmtRange, isISO, isRealDay, toT } from "@/lib/time";
-import { hrIds, notify } from "@/lib/notify";
+import { alertOn, hrIds, notify } from "@/lib/notify";
 import { APNS_PREFIX, FCM_PREFIX, sendPush } from "@/lib/push";
 import { DOC_MAX, DOC_TYPES, PHOTO_MAX, PHOTO_TYPES, readUpload } from "@/lib/files";
 import type { LeaveRequest } from "@/db/schema";
@@ -610,6 +610,19 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
   return done("Settings saved.");
 }
 
+/** Turns one kind of notification on or off for everyone. */
+export async function setCompanyAlert(kind: string, on: boolean): Promise<ActionState> {
+  await requireAdmin();
+  if (typeof kind !== "string" || !Object.hasOwn(COMPANY_ALERTS, kind)) return fail("That notification no longer exists.");
+  await getSettings();
+  const db = await getDb();
+  const col = schema.settings.alertsOff;
+  // One statement, so quick taps on several switches can't undo each other.
+  await db.update(schema.settings).set({ alertsOff: on ? sql`array_remove(${col}, ${kind})` : sql`array_append(array_remove(${col}, ${kind}), ${kind})` }).where(eq(schema.settings.id, 1));
+  const { label } = COMPANY_ALERTS[kind as keyof typeof COMPANY_ALERTS];
+  return done(on ? `${label}: on for everyone.` : `${label}: off for everyone.`);
+}
+
 // HR / admin can close a punch someone forgot to close.
 /** HR only: set a punch's arrival and leaving times, or add a punch on a day with none. */
 export async function fixPunch(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -1073,7 +1086,7 @@ export async function createHuntItem(_: ActionState, fd: FormData): Promise<Acti
   const db = await getDb();
   await db.insert(schema.huntItems).values({ name, clue, points, code: huntCode() });
   const everyone = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.active, true), eq(schema.users.approved, true)));
-  await notify(everyone.map((x) => x.id), { title: "New office hunt clue 🔎", body: clue, href: "/break", tone: "action" });
+  if (await alertOn("hunt")) await notify(everyone.map((x) => x.id), { title: "New office hunt clue 🔎", body: clue, href: "/break", tone: "action" });
   return done("Added. Print its QR sticker and hide it.");
 }
 
@@ -1088,7 +1101,7 @@ export async function newHuntRound(_: ActionState, fd: FormData): Promise<Action
   if (!it) return fail("That item no longer exists.");
   await db.update(schema.huntItems).set({ round: it.round + 1, code: huntCode(), active: true, ...(clue ? { clue } : {}) }).where(eq(schema.huntItems.id, id));
   const everyone = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.active, true), eq(schema.users.approved, true)));
-  await notify(everyone.map((x) => x.id), { title: `${it.name} is hidden again 🔎`, body: clue || it.clue, href: "/break", tone: "action" });
+  if (await alertOn("hunt")) await notify(everyone.map((x) => x.id), { title: `${it.name} is hidden again 🔎`, body: clue || it.clue, href: "/break", tone: "action" });
   return done("New round started. Print the new sticker: the old one no longer works.");
 }
 

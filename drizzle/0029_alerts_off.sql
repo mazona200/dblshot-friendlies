@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "alerts_off" text[] DEFAULT '{}' NOT NULL;

@@ -47,6 +47,8 @@ export type Prefs = {
   alerts: Alerts;
   /** Punch in automatically when the app opens at the office on a working morning. */
   autoPunch: boolean;
+  /** Prayer times next to the weather on Home. */
+  showPrayer: boolean;
   /** Marks prefs saved since auto punch-in became on by default (Dec 2026); older saves start with it on. */
   zone: true;
   /** Which design these choices were saved under. Older saves start on the light, gold one. */
@@ -68,6 +70,17 @@ export const ALERTS: Record<keyof Alerts, { label: string; hint: string }> = {
   weekly: { label: "Weekly team summary", hint: "Managers, HR and the CEO: who was late or missed punches last week, every Sunday." },
 };
 
+/** What an admin can turn off for the whole company in Settings: the personal kinds plus the ones people can't choose. */
+export type CompanyAlert = keyof Alerts | "shame" | "cover" | "waiting" | "hunt" | "wishes";
+export const COMPANY_ALERTS: Record<CompanyAlert, { label: string; hint: string }> = {
+  ...ALERTS,
+  shame: { label: "Hall of shame", hint: "Every Sunday: last week's latest arrival and the early bird." },
+  cover: { label: "Missing time reminder", hint: "On the 17th and 20th: how much time each person still has to make up." },
+  waiting: { label: "Waiting request reminders", hint: "A daily nudge to managers and the CEO about requests nobody has answered. New requests still notify." },
+  hunt: { label: "Office hunt", hint: "When a new thing is hidden or a new round starts." },
+  wishes: { label: "Birthday wishes", hint: "When a teammate leaves someone a wish on their birthday wall." },
+};
+
 export const DEFAULT_PREFS: Prefs = {
   theme: "light",
   accent: "gold",
@@ -83,6 +96,7 @@ export const DEFAULT_PREFS: Prefs = {
   hidden: [],
   alerts: { prayer: false, punch: true, weather: true, team: true, weekly: true, news: true, quote: true },
   autoPunch: true,
+  showPrayer: true,
   zone: true,
   look: LOOK,
 };
@@ -121,6 +135,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     hidden: ids(r.hidden) ?? [],
     alerts: normAlerts(r.alerts),
     autoPunch: r.zone === true ? r.autoPunch === true : DEFAULT_PREFS.autoPunch,
+    showPrayer: r.showPrayer !== false,
     zone: true,
     look: LOOK,
   };

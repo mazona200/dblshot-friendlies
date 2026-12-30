@@ -7,7 +7,7 @@ import { dailyQuote } from "./daily-quotes";
 import { nextQuoteToSend } from "./extras";
 import { dailyReads, newsToSend, TOPIC_EMOJI } from "./reads";
 import { notify } from "./notify";
-import { normalizePrefs, type Alerts } from "./prefs";
+import { normalizePrefs, type Alerts, type CompanyAlert } from "./prefs";
 import { sendPush } from "./push";
 import { CAIRO, prayerTimes } from "./prayer";
 import { addDays, cairoDate, cairoMinutes, cairoTime, clock12, fmtDate, fmtDuration, fmtPeriod, isWorkingDay, PERIOD_END_DAY, periodOf, shiftMonth, toT } from "./time";
@@ -32,8 +32,14 @@ export async function runAlerts(now = new Date()) {
   /** True the first time a key is claimed, false after. */
   const once = async (key: string) => (await db.insert(schema.sentAlerts).values({ key }).onConflictDoNothing().returning()).length > 0;
 
+  const on = (k: CompanyAlert) => !s.alertsOff.includes(k);
   const people = (await db.select().from(schema.users).where(eq(schema.users.active, true)))
-    .map((u) => ({ u, alerts: normalizePrefs(u.prefs).alerts }));
+    .map((u) => {
+      const own = normalizePrefs(u.prefs).alerts;
+      // What the person chose, minus what an admin turned off for everyone.
+      const alerts = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, v && on(k as keyof Alerts)])) as Alerts;
+      return { u, own, alerts };
+    });
   const wants = (k: keyof Alerts) => people.filter((p) => p.alerts[k]).map((p) => p.u.id);
 
   // Prayer: a heads-up shortly before each prayer, with the exact time.
@@ -77,7 +83,7 @@ export async function runAlerts(now = new Date()) {
   }
 
   // Birthdays and work anniversaries: one morning note to the team, and one to the person.
-  if (minute >= 9 * 60 && minute < 12 * 60) {
+  if (on("team") && minute >= 9 * 60 && minute < 12 * 60) {
     const today_ = celebrationsFrom(people.map((p) => p.u).filter((u) => u.approved), today, 0);
     for (const c of today_) {
       if (!(await once(`party:${today}:${c.kind}:${c.user.id}`))) continue;
@@ -122,7 +128,7 @@ export async function runAlerts(now = new Date()) {
   }
 
   // Early leave waiting for the CEO: one nudge a day (from 11:00), sooner wording when it's for today.
-  if (minute >= 11 * 60 && minute < 16 * 60) {
+  if (on("waiting") && minute >= 11 * 60 && minute < 16 * 60) {
     const waiting = (await pendingEarlyLeaves()).filter((e) => e.workDate >= today);
     const ceo = people.find((p) => p.u.isCeo);
     if (waiting.length && ceo && (await once(`early-wait:${today}`))) {
@@ -139,7 +145,7 @@ export async function runAlerts(now = new Date()) {
   }
 
   // Leave requests waiting more than a day: one nudge a day to whoever has to decide.
-  if (working && minute >= 10 * 60 + 30 && minute < 16 * 60) {
+  if (on("waiting") && working && minute >= 10 * 60 + 30 && minute < 16 * 60) {
     const stale = (await db.select().from(schema.leaveRequests).where(inArray(schema.leaveRequests.status, ["pending_manager", "pending_ceo"])))
       .filter((r) => now.getTime() - r.createdAt.getTime() > 20 * 3600_000);
     const ceo = people.find((p) => p.u.isCeo)?.u;
@@ -166,7 +172,7 @@ export async function runAlerts(now = new Date()) {
   // Missing time can be made up until the 20th: a heads-up 3 days before, then a "last day" nudge on the 20th.
   const dayOfMonth = Number(today.slice(8));
   const lastDay = dayOfMonth === COVER_BY_DAY;
-  if ((dayOfMonth === COVER_BY_DAY - 3 || lastDay) && minute >= 10 * 60 && minute < (lastDay ? 17 : 14) * 60 && (await once(`cover-late:${today}`))) {
+  if (on("cover") && (dayOfMonth === COVER_BY_DAY - 3 || lastDay) && minute >= 10 * 60 && minute < (lastDay ? 17 : 14) * 60 && (await once(`cover-late:${today}`))) {
     const rows = await payrollFor(periodOf(today));
     for (const r of rows) {
       if (lastDay && r.aaleek <= 0) continue; // the last-day nudge is only for people who still owe time
@@ -189,8 +195,8 @@ export async function runAlerts(now = new Date()) {
   }
 
   // Same morning, for everyone: last week's latest arrival (roasted) and earliest bird.
-  if (weekday === firstDay && minute >= 9 * 60 + 30 && minute < 13 * 60 && (await once(`shame:${today}`))) {
-    sent.push(await hallOfShame(today, people.map((p) => p.u), wants("team")));
+  if (on("shame") && weekday === firstDay && minute >= 9 * 60 + 30 && minute < 13 * 60 && (await once(`shame:${today}`))) {
+    sent.push(await hallOfShame(today, people.map((p) => p.u), people.filter((p) => p.own.team).map((p) => p.u.id)));
   }
 
   // Evening: still punched in 9½ hours later.

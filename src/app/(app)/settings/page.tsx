@@ -9,6 +9,8 @@ import { OfficeLocation } from "@/components/OfficeLocation";
 import { KioskCard } from "@/components/KioskCard";
 import { FixedQrCard } from "@/components/FixedQrCard";
 import { OfficeNetworkCard } from "@/components/OfficeNetworkCard";
+import { CompanyAlerts } from "@/components/CompanyAlerts";
+import { AlertPrefs } from "@/components/AlertPrefs";
 import { clientIp } from "@/lib/ip";
 import { WEEKDAYS } from "@/lib/time";
 
@@ -75,6 +77,8 @@ export default async function SettingsPage() {
           </label>
         </section>
       </SettingsForm>
+      <CompanyAlerts off={s.alertsOff} />
+      <AlertPrefs off={s.alertsOff} title="Notifications just for me" />
       <OfficeNetworkCard ips={s.officeIps} current={await clientIp()} />
       <div className="card block">
         <div className="block-head"><h2>Phone notifications</h2><span className="muted">{team.length - noPush.length} of {team.length} people have them on</span></div>

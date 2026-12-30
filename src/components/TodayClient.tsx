@@ -11,8 +11,13 @@ const until = (ms: number) => {
   return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60} min`;
 };
 
+/** The empty prayer tile while the widgets load. */
+export function PrayerWait() {
+  return usePrefs().prefs.showPrayer ? <section className="wg"><span className="wg-label">Next prayer</span></section> : null;
+}
+
 /** Next prayer with a live countdown, today's five times, and a "remind me" switch. */
-export function PrayerTile({ prayers }: { prayers: P[] }) {
+export function PrayerTile({ prayers, off }: { prayers: P[]; off: boolean }) {
   const [now, setNow] = useState<number | null>(null);
   const { prefs, update } = usePrefs();
   useEffect(() => {
@@ -23,6 +28,7 @@ export function PrayerTile({ prayers }: { prayers: P[] }) {
   }, []);
   const next = now == null ? null : prayers.find((p) => new Date(p.at).getTime() > now) ?? null;
   const on = prefs.alerts.prayer;
+  if (!prefs.showPrayer) return null;
   return (
     <section className="wg wg-prayer" aria-label="Prayer times">
       <span className="wg-label">Next prayer</span>
@@ -39,10 +45,10 @@ export function PrayerTile({ prayers }: { prayers: P[] }) {
           <li key={p.name} className={next && !next.tomorrow && next.name === p.name ? "on" : ""}><span>{p.name}</span><b className="num">{p.label}</b></li>
         ))}
       </ul>
-      <label className="wg-switch">
+      {off ? null : <label className="wg-switch">
         <input type="checkbox" checked={on} onChange={() => update({ alerts: { ...prefs.alerts, prayer: !on } })} />
         <span>Remind me before each prayer</span>
-      </label>
+      </label>}
     </section>
   );
 }

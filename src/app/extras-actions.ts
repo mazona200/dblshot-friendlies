@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { activeUsers } from "@/lib/data";
-import { notify } from "@/lib/notify";
+import { alertOn, notify } from "@/lib/notify";
 import { cairoDate } from "@/lib/time";
 import { moodMessage, WISH_EMOJI } from "@/lib/extras-shared";
 import type { ActionState } from "./actions";
@@ -100,6 +100,6 @@ export async function sendWish(_: ActionState, fd: FormData): Promise<ActionStat
   const year = Number(today.slice(0, 4));
   const [row] = await db.insert(schema.wishes).values({ toId: to, fromId: u.id, year, emoji, message })
     .onConflictDoUpdate({ target: [schema.wishes.toId, schema.wishes.fromId, schema.wishes.year], set: { message, emoji, createdAt: new Date() } }).returning();
-  if (row) await notify([to], { title: `${emoji} ${u.name.split(" ")[0]} left you a birthday wish`, body: message.slice(0, 140), href: "/#wishes", tone: "good" });
+  if (row && (await alertOn("wishes"))) await notify([to], { title: `${emoji} ${u.name.split(" ")[0]} left you a birthday wish`, body: message.slice(0, 140), href: "/#wishes", tone: "good" });
   return done(`Wish sent to ${them.name.split(" ")[0]} 🎉`);
 }

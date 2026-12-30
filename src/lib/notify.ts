@@ -1,5 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { getSettings } from "./data";
+import type { CompanyAlert } from "./prefs";
 import { sendPush } from "./push";
 
 export type Tone = "info" | "good" | "bad" | "action";
@@ -12,6 +14,9 @@ export async function notify(userIds: (number | null | undefined)[], n: { title:
   // Sent before the action returns: background work after the response can be cut off on Vercel.
   await sendPush(ids, { title: n.title, body: n.body, href: n.href });
 }
+
+/** False when an admin turned this kind off for the whole company. */
+export const alertOn = async (k: CompanyAlert) => !(await getSettings()).alertsOff.includes(k);
 
 export async function unreadCount(userId: number) {
   const db = await getDb();

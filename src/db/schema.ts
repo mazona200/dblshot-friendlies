@@ -153,6 +153,8 @@ export const settings = pgTable("settings", {
   earlyLeaveMinutes: integer("early_leave_minutes").notNull().default(120),
   /** Public internet addresses of the office network. A punch from one counts as at the office when the phone can't give a location. */
   officeIps: text("office_ips").array().notNull().default([]),
+  /** Kinds of notification an admin turned off for everyone (keys of COMPANY_ALERTS). */
+  alertsOff: text("alerts_off").array().notNull().default([]),
   /** Printed on HR letters. Name falls back to "Dblshot" until HR fills in the registered one. */
   companyName: text("company_name"),
   companyAddress: text("company_address"),

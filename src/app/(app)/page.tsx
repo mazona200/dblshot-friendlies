@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PrayerWait } from "@/components/TodayClient";
 import { TodayWidgets } from "@/components/TodayWidgets";
 import { requireUser, tracksAttendance } from "@/lib/auth";
 import {
@@ -243,7 +244,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
 
       <HomeGrid initialTab={homeTab} cards={{
         today: (
-          <Suspense fallback={<div className="card block a-today"><div className="widgets"><section className="wg"><span className="wg-label">Weather</span></section><section className="wg"><span className="wg-label">Next prayer</span></section></div></div>}>
+          <Suspense fallback={<div className="card block a-today"><div className="widgets"><section className="wg"><span className="wg-label">Weather</span></section><PrayerWait /></div></div>}>
             <TodayWidgets />
           </Suspense>
         ),
