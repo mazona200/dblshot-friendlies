@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const breakTab: Tab = { href: "/break", label: "Break", icon: "spark" };
   const alerts: Tab = { href: "/notifications", label: "Alerts", icon: "bell", count: unread };
   // People who punch get the punch button in the middle (alerts stay on the bell at the top).
-  const punch: Tab = { href: "/#punch", label: "Punch in or out", icon: "scan" };
+  const punch: Tab = { href: "/#punch", label: "Punch", icon: "scan" };
   const bottom: Tab[] = tracksAttendance(u)
     ? approver
       ? [find("/"), find("/attendance"), punch, find("/approvals"), breakTab]
@@ -72,10 +72,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               {unread ? <span className="count">{unread > 9 ? "9+" : unread}</span> : null}
             </Link>
             <details className="menu">
-              <summary aria-label="Menu">
-                <span className="grid-ico" aria-hidden="true"><i /><i /><i /><i /></span>
+              <summary aria-label="Account menu">
                 <Avatar name={u.name} photo={avatarUrl(u)} />
-                <span className="who">{u.name}<small>{u.title || roleLabel(u)}</small></span>
+                <span className="who">{u.name}</span>
                 {signups ? <span className="count" aria-label={`${signups} waiting for approval`}>{signups}</span> : null}
               </summary>
               <div className="menu-pop">
@@ -104,7 +103,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 </div>
               </div>
             </details>
-            <Link prefetch={false} href="/profile" className="me-photo" aria-label="My profile"><Avatar name={u.name} photo={avatarUrl(u)} /></Link>
           </div>
         </div>
       </header>

@@ -18,10 +18,9 @@ export const CARDS = {
 export type CardId = keyof typeof CARDS;
 const CARD_IDS = Object.keys(CARDS) as CardId[];
 
-export const THEMES = { dark: "Dark", light: "Light", auto: "Match my device" } as const;
+export const THEMES = { light: "Light", dark: "Dark", auto: "Match my device" } as const;
 export const ACCENTS = {
-  indigo: { label: "Indigo", color: "#5B5BD6" },
-  gold: { label: "Dblshot gold", color: "#E3BD58" },
+  gold: { label: "Dblshot gold", color: "#FCB912" },
   teal: { label: "Teal", color: "#1FA38A" },
   coral: { label: "Coral", color: "#F2705A" },
   violet: { label: "Violet", color: "#8B6CDB" },
@@ -51,12 +50,12 @@ export type Prefs = {
   autoPunch: boolean;
   /** Marks prefs saved since auto punch-in became on by default (Dec 2026); older saves start with it on. */
   zone: true;
-  /** Which design these choices were saved under. Older saves start on the new light one. */
+  /** Which design these choices were saved under. Older saves start on the light, gold one. */
   look: typeof LOOK;
 };
 
 /** Raise when a redesign should reset everyone's light/dark and colour choice once. */
-export const LOOK = 3;
+export const LOOK = 4;
 
 /** Which push notifications a person wants. */
 export type Alerts = { prayer: boolean; punch: boolean; weather: boolean; team: boolean; weekly: boolean; news: boolean; quote: boolean };
@@ -72,7 +71,7 @@ export const ALERTS: Record<keyof Alerts, { label: string; hint: string }> = {
 
 export const DEFAULT_PREFS: Prefs = {
   theme: "light",
-  accent: "indigo",
+  accent: "gold",
   bg: "plain",
   text: "md",
   density: "comfy",

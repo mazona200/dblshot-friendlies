@@ -44,8 +44,8 @@ export function HomeGrid({ cards, initialTab = "today", activity }: { cards: Par
   );
 }
 
-/** "What's up, <nickname or first name>!" */
-export function Greeting({ firstName }: { firstName: string }) {
+/** "Good morning, <nickname or first name>." */
+export function Greeting({ part, firstName }: { part: string; firstName: string }) {
   const { prefs } = usePrefs();
-  return <SplitText text={`What's up, ${prefs.nickname || firstName}!`} />;
+  return <SplitText text={`${part}, ${prefs.nickname || firstName}.`} />;
 }

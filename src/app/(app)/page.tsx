@@ -151,8 +151,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
       <PushNudge hasDevice={hasPushDevice} />
       <div className="hello">
         <div className="hello-text">
-          <span className="label">{part}, it&apos;s {dateLabel}</span>
-          <Greeting firstName={u.name.split(" ")[0]} />
+          <span className="label">{dateLabel}</span>
+          <Greeting part={part} firstName={u.name.split(" ")[0]} />
         </div>
         <div className="hello-side">
         <CustomizeButton className="btn" />

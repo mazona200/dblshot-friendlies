@@ -45,12 +45,12 @@ export function BottomNav({ tabs }: { tabs: Tab[] }) {
   return (
     <nav className="bottom-nav" aria-label="Sections">
       {tabs.map((t) => (
-        <Link key={t.href} href={t.href} prefetch={true} onClick={t.icon === "scan" && path === "/" ? () => document.getElementById("punch")?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} aria-current={isActive(path, t.href) ? "page" : undefined}>
+        <Link key={t.href} href={t.href} prefetch={true} className={t.icon === "scan" ? "nav-punch" : undefined} onClick={t.icon === "scan" && path === "/" ? () => document.getElementById("punch")?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} aria-current={isActive(path, t.href) ? "page" : undefined}>
           <span className="ico">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{t.icon === "scan" ? <path d={ICONS.scan} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /> : <path d={ICONS[t.icon]} fill="currentColor" />}</svg>
             {t.count ? <span className="count">{t.count > 9 ? "9+" : t.count}</span> : null}
           </span>
-          <span className="sr">{t.label}</span>
+          <span>{t.label}</span>
         </Link>
       ))}
     </nav>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { isNativeApp, syncStatusBar, nativePlatform, nativePushAvailable, nativePushOs, nativePushPermission, registerNativePush, rememberNativeToken, savedNativeToken } from "@/lib/native";
+import { isNativeApp, nativePlatform, nativePushAvailable, nativePushOs, nativePushPermission, registerNativePush, rememberNativeToken, savedNativeToken } from "@/lib/native";
 import { saveNativePushToken } from "@/app/actions";
 
 const HOST = "dblshot-friendlies.vercel.app";
@@ -20,7 +20,6 @@ export function NativeSetup() {
     const el = document.documentElement;
     el.classList.add("native");
     el.dataset.platform = nativePlatform();
-    void syncStatusBar();
 
     const open = (url?: string) => {
       if (!url) return;

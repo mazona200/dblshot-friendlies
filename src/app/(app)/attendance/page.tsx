@@ -114,8 +114,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     <div className="stack-lg">
       <div className="view-head">
         <div className="titles">
-          <span className="label">{showAll ? "Everyone's attendance" : target.id === me.id ? "View your attendance details" : "Attendance history"}</span>
-          <SplitText text={showAll ? (teamFilter ? (teamFilter === "none" ? "No team" : teamFilter) : "Everyone") : target.id === me.id ? "Attendance history" : target.name} />
+          <span className="label">Attendance · {fmtPeriod(month)}</span>
+          <SplitText text={showAll ? (teamFilter ? (teamFilter === "none" ? "No team" : teamFilter) : "Everyone") : target.id === me.id ? "Your punches" : target.name} />
         </div>
         <div className="month-step">
           <Link prefetch={false} className="btn" href={q(shiftMonth(month, -1))} aria-label="Previous period">‹</Link>
