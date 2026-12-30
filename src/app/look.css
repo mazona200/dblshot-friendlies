@@ -250,3 +250,10 @@ button.note:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px;
   .app-shell[data-text="lg"] .ov-ico:not(.act .ov-ico), .app-shell[data-text="xl"] .ov-ico:not(.act .ov-ico) { display: none; }
   .app-shell[data-text="lg"] .ov-top, .app-shell[data-text="xl"] .ov-top { grid-template-columns: minmax(0, 1fr) auto; padding-left: 8px; text-align: left; }
 }
+/* Overview tiles: when the time and its label don't fit side by side, the label drops below. */
+@media (max-width: 430px) {
+  .ov-val { flex-wrap: wrap; }
+  .ov-val i { display: none; }
+  .ov-val > :last-child:not(strong) { margin-left: auto; }
+  .ov-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
