@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { distanceM, fmtDistance, inZone, type Office } from "@/lib/distance";
-import type { Here } from "@/lib/geo";
+import type { Here, LocError } from "@/lib/geo";
 import { onHere, watchHere } from "@/lib/here";
 
 const TILE = 256;
@@ -20,7 +20,27 @@ const Person = () => (
 /** The streets around the office with the punch-in zone drawn to scale, and where you are when location is allowed. */
 export function PunchMap({ office, place, label, time }: { office: Office | null; place: string | null; label: string; time: string }) {
   const [here, setHere] = useState<Here | null>(null);
-  useEffect(() => onHere((h) => setHere(h)), []);
+  const [error, setError] = useState<LocError | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [box, setBox] = useState({ w: 340, h: 220 });
+  const ref = useRef<HTMLDivElement>(null);
+  const stopAsked = useRef<(() => void) | null>(null);
+  useEffect(() => onHere((h, e) => { setHere(h); setError(e); if (h || e) setAsking(false); }), []);
+  useEffect(() => () => { stopAsked.current?.(); stopAsked.current = null; }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  /** Safari and some phones don't say whether location is allowed, so the person can ask for it here. */
+  function showMe() {
+    setError(null);
+    setAsking(true);
+    stopAsked.current?.();
+    stopAsked.current = watchHere();
+  }
   // Follow along only if location is already allowed: opening Home should never ask just for the map.
   useEffect(() => {
     if (!office || !navigator.permissions) return;
@@ -45,15 +65,30 @@ export function PunchMap({ office, place, label, time }: { office: Office | null
   // The closest zoom where the whole zone still fits.
   let z = 18;
   while (z > 10 && office.radius / metresPerPx(office.lat, z) > 96) z--;
+  // Room around the office (it sits at 58% of the height), leaving space for the chips and the credit.
+  const room = { x: box.w / 2 - 34, up: box.h * 0.58 - 84, down: box.h * 0.42 - 50 };
+  const offset = (zoom: number) => {
+    if (!here) return null;
+    const a = toPx(here.lat, here.lng, zoom), b = toPx(office.lat, office.lng, zoom);
+    return { x: a.x - b.x, y: a.y - b.y };
+  };
+  const fits = (o: { x: number; y: number } | null) => !o || (Math.abs(o.x) <= room.x && -o.y <= room.up && o.y <= room.down);
+  // Zoom out a little when that brings the person onto the map; further away they get an arrow at the edge
+  // (a bit further in, so the distance label fits).
+  for (let zoom = z; zoom >= 14; zoom--) if (fits(offset(zoom))) { z = zoom; break; }
+  const me = offset(z);
+  const far = !fits(me);
+  const edge = me && far ? Math.min((room.x - 28) / Math.abs(me.x || 1), (me.y < 0 ? room.up : room.down) / Math.abs(me.y || 1)) : 1;
+  const dot = me ? { x: me.x * edge, y: me.y * edge, turn: (Math.atan2(me.y, me.x) * 180) / Math.PI } : null;
+  const blur = here && !far ? here.acc / metresPerPx(office.lat, z) : 0;
+
   const r = office.radius / metresPerPx(office.lat, z);
   const c = toPx(office.lat, office.lng, z);
   const col = Math.floor(c.x / TILE), row = Math.floor(c.y / TILE);
   const tiles = [-2, -1, 0, 1, 2].flatMap((dx) => [-2, -1, 0, 1, 2].map((dy) => ({ x: col + dx, y: row + dy })));
-  const me = here ? toPx(here.lat, here.lng, z) : null;
-  const dot = me && Math.abs(me.x - c.x) < 600 && Math.abs(me.y - c.y) < 300 ? { x: me.x - c.x, y: me.y - c.y } : null;
 
   return (
-    <div className={"pmap" + (inside ? " inside" : "")}>
+    <div ref={ref} className={"pmap" + (inside ? " inside" : "")}>
       <div className="pmap-world" aria-hidden="true">
         {tiles.map((t) => (
           // eslint-disable-next-line @next/next/no-img-element -- map tiles come straight from OpenStreetMap
@@ -62,9 +97,21 @@ export function PunchMap({ office, place, label, time }: { office: Office | null
         ))}
         <span className="pmap-zone" style={{ width: r * 2, height: r * 2, margin: -r }} />
         <span className="pmap-office"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-        {dot ? <span className="pmap-me" style={{ transform: `translate(${dot.x}px, ${dot.y}px)` }}><Person /></span> : null}
+        {dot && blur > 24 ? <span className="pmap-blur" style={{ width: blur * 2, height: blur * 2, margin: -blur, transform: `translate(${dot.x}px, ${dot.y}px)` }} /> : null}
+        {dot ? (
+          <span className={"pmap-me" + (far ? " far" : "")} style={{ transform: `translate(${dot.x}px, ${dot.y}px)` }}>
+            {far ? <i className="pmap-way" style={{ transform: `rotate(${dot.turn}deg)` }} /> : null}
+            <Person /><b>{far && away !== null ? `You · ${fmtDistance(away)}` : "You"}</b>
+          </span>
+        ) : null}
       </div>
       {chips}
+      {here ? null : (
+        <button type="button" className="pmap-find" onClick={showMe} disabled={asking}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="12" r="2" fill="currentColor" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <span role="status">{asking ? "Finding you…" : error === "denied" ? "Location is blocked. Allow it in settings, then tap here" : error ? "Couldn't find you. Try again" : "Show where I am"}</span>
+        </button>
+      )}
       <a className="pmap-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
     </div>
   );

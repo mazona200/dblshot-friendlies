@@ -6,6 +6,7 @@ import { addDays, cairoDate, fmtDate, fmtMonth, isMonth, isWorkingDay, monthBoun
 import { LEAVE_TYPES, leaveTypeOf } from "@/lib/leave";
 import { initials } from "@/components/Brand";
 import { headers } from "next/headers";
+import { ToToday } from "@/components/ToToday";
 import { CalendarSync } from "@/components/CalendarSync";
 import { ReminderForm, ReminderRemove } from "@/components/Reminders";
 import { remindersFor } from "@/lib/social";
@@ -88,6 +89,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <Link prefetch={false} className="btn" href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label="Previous month">‹</Link>
           <strong>{fmtMonth(month)}</strong>
           <Link prefetch={false} className="btn" href={`/calendar?month=${shiftMonth(month, 1)}`} aria-label="Next month">›</Link>
+          {month === today.slice(0, 7) ? <ToToday /> : <Link prefetch={false} className="btn to-today" href="/calendar">Today</Link>}
         </div>
       </div>
       <div className="cal-legend">
@@ -110,10 +112,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             const on = shown.filter((r) => r.startDate <= d && r.endDate >= d);
             const rems = monthRems.filter((r) => r.date === d);
             const groups = working ? groupsFor(d, on) : [];
-            const cls = ["day", working ? "" : "off", d === today ? "is-today" : "", !groups.length && !hol && !rems.length ? "empty-day" : ""].join(" ");
+            const cls = ["day", working ? "" : "off", d === today ? "is-today" : "", d !== today && !groups.length && !hol && !rems.length ? "empty-day" : ""].join(" ");
             return (
-              <div key={d} className={cls} style={{ "--ci": i } as React.CSSProperties}>
+              <div key={d} id={d === today ? "today" : undefined} aria-current={d === today ? "date" : undefined} className={cls} style={{ "--ci": i } as React.CSSProperties}>
                 <div className="num-d"><span>{Number(d.slice(8))}</span><span className="dow-sm">{WEEKDAYS[new Date(toT(d)).getUTCDay()]}</span></div>
+                {d === today && !groups.length && !hol && !rems.length ? <span className="cal-none">{working ? "Everyone is in today" : "Day off today"}</span> : null}
                 {hol ? <span className="hol">{hol}</span> : null}
                 {groups.map((g) => (
                   <div key={g.key} className={`cal-group at-${g.key}`}>
